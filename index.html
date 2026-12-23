@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032780";
+const APP_VERSION = "1798032840";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2394,7 +2394,8 @@ function renderQuestsTab(root) {
       let hasWrongNote = false;
       const wnMatch = String(mt.wrongNote || "").match(/(\d+)\s*\/\s*(\d+)/);
       if (wnMatch && Number(wnMatch[1]) < Number(wnMatch[2])) hasWrongNote = true;
-      if (pendingItems.length > 0 || hasWrongNote) {
+      const missedDays = Array.isArray(mt.missedDays) ? mt.missedDays : [];
+      if (pendingItems.length > 0 || hasWrongNote || missedDays.length > 0) {
         const alertBox = document.createElement("div");
         alertBox.style.background = "#FEF2F2";
         alertBox.style.border = "2px solid #EF4444";
@@ -2425,6 +2426,15 @@ function renderQuestsTab(root) {
           aw.textContent = "✏️ 밀크T 오답노트도 아직 남아있어요! (" + mt.wrongNote + ")";
           alertBox.appendChild(aw);
         }
+        if (missedDays.length) {
+          const am = document.createElement("div");
+          am.style.fontSize = "12px";
+          am.style.fontWeight = "800";
+          am.style.marginTop = "4px";
+          am.style.color = "#B91C1C";
+          am.textContent = "📅 밀린 학습 날짜: " + missedDays.map(d => d.date + (d.note ? "(" + d.note + ")" : "")).join(", ");
+          alertBox.appendChild(am);
+        }
         root.appendChild(alertBox);
 
         if (!window._milktAlertPlayed) {
@@ -2437,6 +2447,34 @@ function renderQuestsTab(root) {
       }
     }
   }
+  // Past 3 days unchecked custom schedule alert
+  const pastMissed = [];
+  const allScheds = getSchedules();
+  for (let dOff = 1; dOff <= 3; dOff++) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - dOff);
+    const dStr = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+    const mLabel = (dt.getMonth() + 1) + "월 " + dt.getDate() + "일";
+    const dayItems = allScheds.filter(s => s.who === kidId && s.day === dStr && !s.locked);
+    const undone = dayItems.filter(s => cloudGet("fq_sc_done_" + dStr + "_" + s.id) !== "1");
+    if (undone.length) {
+      pastMissed.push(mLabel + " (" + undone.map(u => u.title).join(", ") + ")");
+    }
+  }
+  if (pastMissed.length) {
+    const pBox = document.createElement("div");
+    pBox.style.background = "#FFFBEB";
+    pBox.style.border = "2px solid #F59E0B";
+    pBox.style.borderRadius = "14px";
+    pBox.style.padding = "9px 12px";
+    pBox.style.marginBottom = "10px";
+    pBox.style.color = "#92400E";
+    pBox.style.fontSize = "12px";
+    pBox.style.fontWeight = "800";
+    pBox.textContent = "⏰ 밀린 일정 알림: " + pastMissed.join(" · ") + " 아직 안 되어 있어요!";
+    root.appendChild(pBox);
+  }
+
 
   const head = document.createElement("div");
   head.className = "section-head";
