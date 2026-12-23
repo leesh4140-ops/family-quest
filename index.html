@@ -1241,6 +1241,7 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
   <button class="tab-btn" data-tab="schedule"><span class="tab-ic">📅</span><span>일정</span></button>
   <button class="tab-btn" data-tab="hiclass"><span class="tab-ic">🏫</span><span>학교소식</span></button>
   <button class="tab-btn" data-tab="shop"><span class="tab-ic">🎁</span><span>보상상점</span></button>
+  <button class="tab-btn" data-tab="daily_report"><span class="tab-ic">📋</span><span>일간리포트</span></button>
   <button class="tab-btn" data-tab="report"><span class="tab-ic">📊</span><span>주간리포트</span></button>
   <button class="tab-btn" data-tab="events"><span class="tab-ic">🎂</span><span>기념일</span></button>
   <button class="tab-btn" data-tab="chat"><span class="tab-ic">💬</span><span>가족톡</span></button>
@@ -1361,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032955";
+const APP_VERSION = "1798033005";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3226,7 +3227,9 @@ function renderShopTab(root) {
 }
 
 
-function renderReportTab(root) {
+function renderReportTab(root, fixedMode) {
+  if (fixedMode === "daily") window._repPeriod = "daily";
+  else if (window._repPeriod === "daily") window._repPeriod = "weekly";
   const head = document.createElement("div");
   head.className = "section-head";
   const h2 = document.createElement("h2");
@@ -3360,7 +3363,7 @@ function renderReportTab(root) {
   const pBtns = document.createElement("div");
   pBtns.style.display = "flex";
   pBtns.style.gap = "4px";
-  [{k:"daily",l:"일별"},{k:"weekly",l:"주별"},{k:"monthly",l:"월별"}].forEach(pm => {
+  (fixedMode === "daily" ? [{k:"daily",l:"오늘"}] : [{k:"weekly",l:"주별"},{k:"monthly",l:"월별"}]).forEach(pm => {
     const pb = document.createElement("button");
     pb.type = "button";
     pb.className = "q-mini-btn" + (window._repPeriod === pm.k ? " has-photo" : "");
@@ -5386,10 +5389,10 @@ function render() {
   renderHeader();
   renderHero();
 
-  if (isKidLockedMode() && activeTab === "report") activeTab = "quests";
+  if (isKidLockedMode() && (activeTab === "report" || activeTab === "daily_report")) activeTab = "quests";
   if (!isKidLockedMode() && activeTab === "shop") activeTab = "quests";
   document.querySelectorAll(".tab-btn").forEach(btn => {
-    if (btn.dataset.tab === "report") {
+    if (btn.dataset.tab === "report" || btn.dataset.tab === "daily_report") {
       btn.style.display = isKidLockedMode() ? "none" : "flex";
     } else if (btn.dataset.tab === "shop") {
       btn.style.display = isKidLockedMode() ? "flex" : "none";
@@ -5403,7 +5406,8 @@ function render() {
   else if (activeTab === "schedule") renderScheduleTab(main);
   else if (activeTab === "hiclass") renderHiClassTab(main);
   else if (activeTab === "shop") renderShopTab(main);
-  else if (activeTab === "report") renderReportTab(main);
+  else if (activeTab === "daily_report") renderReportTab(main, "daily");
+  else if (activeTab === "report") renderReportTab(main, "weekly");
   else if (activeTab === "events") renderEventsTab(main);
   else if (activeTab === "chat") renderChatTab(main);
   else renderFamilyTab(main);
