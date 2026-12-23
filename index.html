@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027888";
+const APP_VERSION = "1798027931";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3307,44 +3307,81 @@ function renderReportTab(root) {
   progCard.appendChild(addRow);
   root.appendChild(progCard);
 
-  // 4. 💡 전문가 핵심 코칭 (짧고 직관적인 3줄 불릿)
+  // 4. 💡 전문가 핵심 솔루션 (구조화된 3줄 카드)
   const coachCard = document.createElement("div");
   coachCard.className = "parent-card";
   const ch = document.createElement("div");
   ch.style.fontWeight = "800";
-  ch.style.fontSize = "13.5px";
+  ch.style.fontSize = "14px";
   ch.style.marginBottom = "8px";
-  ch.textContent = "💡 전문가 핵심 솔루션 (" + (isWoori ? "초4 우리" : "초2 은우") + ")";
+  ch.textContent = "💡 전문가 핵심 솔루션 (" + (isWoori ? "초4 우리 맞춤" : "초2 은우 맞춤") + ")";
   coachCard.appendChild(ch);
 
-  const bullets = [];
+  const cards = [];
   if (stData && totalPhoneMin > 120) {
-    bullets.push("⚠️ 폰 관리 (Premack 원리): '공부·양치 먼저 → 폰 나중' 순서 고정");
-    bullets.push("⏰ 5분 전 예고 알람 + 시청 후 '뭐가 제일 재밌었어?' 1분 대화");
+    cards.push({
+      title: "🚨 미디어 과다 사용 교정 (Premack 원리)",
+      rule: "할 일(학습·양치)을 먼저 끝내야 폰/게임을 여는 '선 과제 후 보상' 순서 고정",
+      how: "시작 전 종료 시각을 아이와 합의하고, 5분 전 예고 알람으로 스스로 끄게 유도",
+      talk: "💬 \"몇 시에 끌지 먼저 정하고 시작하자. 알람 울리면 스스로 끄면 별 5개 보너스!\""
+    });
   } else if (stData) {
-    bullets.push("✅ 폰 사용 안정적: 약속 시간 지킨 '자기조절'을 구체적으로 칭찬");
+    cards.push({
+      title: "✅ 스마트폰 자율 조절 유지 (한도 내 안정)",
+      rule: "월~목 3시간 · 금 5시간 한도 내에서 스스로 멈추는 경험 쌓기",
+      how: "유튜브·게임이 끝난 직후 1분만 '오늘 뭐가 제일 재밌었어?' 대화로 수동 시청을 능동 사고로 전환",
+      talk: "💬 \"약속한 시간 딱 맞춰서 스스로 껐네? 시간 조절 진짜 잘한다!\""
+    });
   } else {
-    bullets.push("📱 우리 폰: 엄마 패밀리 링크 연결 시 앱별 사용량 자동 표시");
+    cards.push({
+      title: "📱 우리 스마트폰 사용량 연결 가이드",
+      rule: "엄마 계정 패밀리 링크 연결 시 앱별 시간·경고 자동 연동",
+      how: "연결 전까지는 피아노 학원(월·목·금 4:30) 전후로 폰 사용 시간대만 일정표에 고정",
+      talk: "💬 \"피아노 다녀와서 15분 샤워 끝나면 자유시간이야!\""
+    });
   }
-  if (study7 < 3) {
-    bullets.push(isWoori ? "📝 학습 선택권: '피아노 전 vs 저녁 후' 시간 결정권을 우리에게" : "📚 마이크로 스텝: '10분 타이머 켜고 1쪽만'으로 시작 장벽 낮추기");
-  } else {
-    bullets.push("🌟 과정 칭찬: 점수보다 '끝까지 해낸 노력'을 짚어주기");
-  }
-  bullets.push("🌙 밤 9시 양치 후 거실 충전 (취침 1시간 전 디지털 선셋)");
 
-  bullets.forEach(bl => {
-    const bd = document.createElement("div");
-    bd.style.background = "#FFFDF7";
-    bd.style.border = "1px solid #EAE0CD";
-    bd.style.borderRadius = "9px";
-    bd.style.padding = "7px 10px";
-    bd.style.marginBottom = "5px";
-    bd.style.fontSize = "12.5px";
-    bd.style.fontWeight = "600";
-    bd.style.color = "#1F2937";
-    bd.textContent = bl;
-    coachCard.appendChild(bd);
+  if (study7 < 3) {
+    cards.push(isWoori ? {
+      title: "📝 초4 자기주도 학습 루틴 (자기결정성 이론)",
+      rule: "지시보다 '시간 선택권'을 줄 때 초4 여아의 실행력이 2배 올라감",
+      how: "학습지 5장을 한 번에 시키기보다 '피아노 가기 전 3장, 저녁 후 2장'처럼 쪼개어 선택",
+      talk: "💬 \"오늘 학습지 5장, 피아노 전에 먼저 해치울래 아니면 저녁 먹고 할래?\""
+    } : {
+      title: "📚 초2 공부 시작 장벽 낮추기 (마이크로 스텝)",
+      rule: "처음부터 '숙제 다 해'보다 '10분 타이머 켜고 1쪽만'으로 시동 걸기",
+      how: "받아쓰기·영어숙제 타이머 10분 시작 버튼 함께 누르고, 끝내면 즉시 사진 인증 칭찬",
+      talk: "💬 \"딱 10분 타이머만 켜고 3줄만 같이 써 보자. 금방 끝나!\""
+    });
+  } else {
+    cards.push({
+      title: "🌟 학습 습관 강화 (과정 중심 칭찬)",
+      rule: "점수·결과가 아닌 '집중한 태도와 전략'을 구체적으로 짚어 칭찬",
+      how: "주간 15회 보상상점 달성을 목표로 매일 2~3개씩 꾸준히 쌓도록 격려",
+      talk: "💬 \"오늘 하기 귀찮았을 텐데 끝까지 집중해서 사진까지 올렸구나, 최고다!\""
+    });
+  }
+
+  cards.push({
+    title: "🌙 수면 1시간 전 디지털 선셋",
+    rule: "밤 9시 양치 퀘스트 후에는 가족 모두 거실 충전기에 폰 내려놓기",
+    how: "취침 전 블루라이트를 끄고 10분 독서·내일 준비물 챙기기로 마무리",
+    talk: "💬 \"이제 폰도 잠잘 시간이야! 거실 충전기에 재워주고 양치하러 가자.\""
+  });
+
+  cards.forEach(cd => {
+    const box = document.createElement("div");
+    box.style.background = "#FFFDF7";
+    box.style.border = "1.5px solid #EAE0CD";
+    box.style.borderRadius = "12px";
+    box.style.padding = "10px 12px";
+    box.style.marginBottom = "8px";
+    box.innerHTML =
+      "<div style='font-weight:800;font-size:13.5px;color:#111827;margin-bottom:5px;'>" + cd.title + "</div>" +
+      "<div style='font-size:12px;color:#374151;line-height:1.55;'><strong>• 원칙:</strong> " + cd.rule + "</div>" +
+      "<div style='font-size:12px;color:#374151;line-height:1.55;'><strong>• 방법:</strong> " + cd.how + "</div>" +
+      "<div style='font-size:12px;color:#B45309;font-weight:700;line-height:1.55;margin-top:3px;background:#FFF7ED;padding:4px 8px;border-radius:7px;'>" + cd.talk + "</div>";
+    coachCard.appendChild(box);
   });
   root.appendChild(coachCard);
 }
