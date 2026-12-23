@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798035008";
+const APP_VERSION = "1798035596";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1975,9 +1975,14 @@ const SPECIAL_SOLAR_EVENTS = [
   { name: "양일초 종업식·방학식 (조기하교)", icon: "🏫", kid: false, dates: ["2026-12-31"] },
   { name: "신정 · 겨울방학 시작", icon: "☃️", kid: false, dates: ["2027-01-01"] },
   { name: "설날 연휴", icon: "🧧", kid: false, dates: ["2027-02-06", "2028-01-26"] },
+  { name: "양일초 겨울방학 끝", icon: "❄️", kid: false, dates: ["2027-02-27"] },
+  { name: "2027 새학기 첫 등교 (우리5·은우3)", icon: "🎒", kid: false, dates: ["2027-03-02"] },
   { name: "어린이날", icon: "🎈", kid: false, fixed: "05-05" },
+  { name: "2027 여름방학 시작 (예상)", icon: "☀️", kid: false, dates: ["2027-07-23"] },
+  { name: "2027 2학기 개학·등교 (예상)", icon: "📚", kid: false, dates: ["2027-08-16"] },
   { name: "추석 연휴", icon: "🌕", kid: false, dates: ["2027-09-14", "2028-10-02"] },
-  { name: "크리스마스", icon: "🎄", kid: false, fixed: "12-25" }
+  { name: "크리스마스", icon: "🎄", kid: false, fixed: "12-25" },
+  { name: "2027 겨울방학 시작 (예상)", icon: "☃️", kid: false, dates: ["2027-12-31"] }
 ];
 
 function getUpcomingEvents() {
