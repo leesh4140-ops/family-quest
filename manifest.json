@@ -1,0 +1,17 @@
+{
+  "name": "이씨네 가족 퀘스트",
+  "short_name": "가족 퀘스트",
+  "description": "우리·은우 퀘스트, 학교 하이클래스 소식, 가족톡, 보상 상점",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFF9EF",
+  "theme_color": "#FF7A3D",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

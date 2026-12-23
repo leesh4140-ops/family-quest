@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>이씨네 가족 퀘스트</title>
+<meta name="theme-color" content="#FF7A3D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="가족 퀘스트">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-512.png">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/*
+  Three things this page could be:
+  1. 거실 벽에 붙은 파스텔 우드 가족 퀘스트 길드 보드와 자석 별 스티커판
+  2. 초등학생 남매가 매일 여는 아케이드 RPG 모험가 의뢰 게시판
+  3. 온 가족과 조부모님이 모여 앉아 소식을 나누는 따뜻한 거실 게시판
+
+  Chosen look:
+  따뜻한 버터 크림 바탕(#FFF9EF) 위에 둥근 우드·파스텔 카드가 놓인 '이씨네 가족 퀘스트 길드 보드'.
+  우리(노랑 별빛)와 은우(초록 공룡 민트)가 퀘스트를 깨고 별코인을 모으며,
+  엄마·아빠가 하이클래스 학교 소식과 보상을 챙기고,
+  할아버지·할머니·외할아버지·외할머니까지 함께 웃으며 볼 수 있는 가족 대시보드.
+*/
+
+:root {
+  --ground: #FFF9EF;
+  --surface: #FFFFFF;
+  --surface-soft: #F7EFE2;
+  --surface-warm: #FFF2DC;
+  --border: #EFE2CE;
+  --text: #2B241D;
+  --quiet: #7A6B5C;
+  --faint: #B2A291;
+
+  --woori: #F59E0B;
+  --woori-bg: #FEF3C7;
+  --eunwoo: #10B981;
+  --eunwoo-bg: #D1FAE5;
+  --mom: #EC4899;
+  --mom-bg: #FCE7F3;
+  --dad: #3B82F6;
+  --dad-bg: #DBEAFE;
+
+  --key: #FF7A3D;
+  --key-hover: #F26422;
+  --on-key: #FFFFFF;
+  --gold: #F59E0B;
+  --green: #16A34A;
+  --red: #EF4444;
+  --shadow: 0 4px 16px rgba(96, 67, 36, 0.08);
+  --shadow-float: 0 10px 30px rgba(43, 36, 29, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #1A161F;
+    --surface: #25202C;
+    --surface-soft: #312B3A;
+    --surface-warm: #362D24;
+    --border: #3F374A;
+    --text: #FAF5EE;
+    --quiet: #B8AEBF;
+    --faint: #7E7487;
+
+    --woori-bg: rgba(245, 158, 11, 0.18);
+    --eunwoo-bg: rgba(16, 185, 129, 0.18);
+    --mom-bg: rgba(236, 72, 153, 0.18);
+    --dad-bg: rgba(59, 130, 246, 0.18);
+
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+h1, h2, h3, .title-font {
+  font-family: Jua, Pretendard, sans-serif;
+  font-weight: 400;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+}
+
+/* Top Guild Banner */
+.guild-header {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.brand-title {
+  font-size: 24px;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dday-pill {
+  background: var(--surface-warm);
+  color: var(--key);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Family Avatar Strip */
+.family-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.member-chip {
+  appearance: none;
+  border: 2px solid transparent;
+  background: var(--surface-soft);
+  border-radius: 18px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 120ms ease-out, border-color 150ms ease-out, background 150ms ease-out;
+  min-width: 0;
+}
+
+.member-chip:active { transform: scale(0.96); }
+
+.member-chip.active[data-role="woori"] {
+  background: var(--woori-bg);
+  border-color: var(--woori);
+}
+.member-chip.active[data-role="eunwoo"] {
+  background: var(--eunwoo-bg);
+  border-color: var(--eunwoo);
+}
+.member-chip.active[data-role="mom"] {
+  background: var(--mom-bg);
+  border-color: var(--mom);
+}
+.member-chip.active[data-role="dad"] {
+  background: var(--dad-bg);
+  border-color: var(--dad);
+}
+
+.avatar-img {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--surface);
+  background: var(--surface);
+}
+
+.member-name {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.member-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+/* Hero Status Card */
+.hero-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+}
+
+.hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.hero-title {
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lv-badge {
+  font-family: Pretendard, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--on-key);
+}
+
+.coin-badge {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 18px;
+  color: #D97706;
+  background: var(--woori-bg);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.xp-track {
+  width: 100%;
+  height: 11px;
+  background: var(--surface-soft);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F59E0B, #FF7A3D);
+  border-radius: 999px;
+  transition: width 300ms ease-out;
+}
+
+.hero-meta {
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Section & Cards */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 4px 10px;
+  gap: 8px;
+}
+
+.section-title {
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.section-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+}
+
+/* Quest Item */
+.quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.quest-item {
+  width: 100%;
+  appearance: none;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 12px 14px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  transition: transform 120ms ease-out, background 150ms ease-out, border-color 150ms ease-out;
+}
+
+.quest-item:active { transform: scale(0.98); }
+
+.quest-item.pending {
+  background: var(--surface-warm);
+  border-color: var(--woori);
+}
+
+.quest-item.approved {
+  background: var(--eunwoo-bg);
+  border-color: var(--eunwoo);
+}
+
+.q-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  border: 2px solid var(--faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 800;
+  background: var(--surface);
+}
+
+.quest-item.pending .q-check {
+  border-color: var(--woori);
+  background: var(--woori);
+  color: #fff;
+}
+
+.quest-item.approved .q-check {
+  border-color: var(--eunwoo);
+  background: var(--eunwoo);
+  color: #fff;
+}
+
+.q-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.q-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.quest-item.approved .q-title {
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
+.q-sub {
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.q-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--quiet);
+}
+
+.q-reward {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 15px;
+  color: #D97706;
+  background: var(--woori-bg);
+  padding: 5px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* HiClass School Feed */
+.notice-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.notice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.notice-who {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.notice-who.woori { background: var(--woori-bg); color: #B45309; }
+.notice-who.eunwoo { background: var(--eunwoo-bg); color: #047857; }
+.notice-who.all { background: var(--dad-bg); color: #1D4ED8; }
+
+.notice-date {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.notice-title {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.notice-story {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-soft);
+  padding: 10px 12px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+
+.notice-check-btn {
+  width: 100%;
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-family: Pretendard, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-warm);
+  color: var(--text);
+  transition: transform 120ms ease-out;
+}
+
+.notice-check-btn:active { transform: scale(0.98); }
+
+.notice-check-btn.checked {
+  background: var(--eunwoo-bg);
+  color: #065F46;
+}
+
+/* Reward Shop */
+.reward-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reward-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow);
+}
+
+.reward-emoji {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.reward-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.reward-btn {
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 15px;
+  background: var(--key);
+  color: var(--on-key);
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.reward-btn:active { transform: scale(0.97); }
+.reward-btn:disabled {
+  background: var(--surface-soft);
+  color: var(--faint);
+  cursor: default;
+}
+
+/* Buttons & Inputs */
+.btn {
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-family: Pretendard, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: transform 120ms ease-out;
+}
+
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--key); color: var(--on-key); }
+.btn-soft { background: var(--surface-soft); color: var(--text); }
+.btn-green { background: var(--eunwoo); color: #fff; }
+.btn-red { background: var(--red); color: #fff; }
+
+.input, .select, .textarea {
+  width: 100%;
+  appearance: none;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-family: Pretendard, sans-serif;
+  font-size: 14px;
+  min-height: 44px;
+}
+
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--key);
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Grandparents & Family Cheer */
+.cheer-box {
+  background: var(--surface-warm);
+  border-radius: 18px;
+  padding: 14px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.cheer-count {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 26px;
+  color: #E11D48;
+  margin: 4px 0;
+}
+
+.bday-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 14px;
+}
+.bday-row:last-child { border-bottom: none; }
+
+/* Bottom Tab Bar */
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 2px solid var(--border);
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  z-index: 50;
+}
+
+/* Family Chat */
+.chat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 4px 2px 10px;
+}
+
+.chat-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+  gap: 3px;
+}
+
+.chat-msg.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.chat-msg.other {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.chat-sender {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+  padding: 0 4px;
+}
+
+.chat-bubble {
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.chat-msg.mine .chat-bubble {
+  background: var(--key);
+  color: var(--on-key);
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg.other .chat-bubble {
+  border-bottom-left-radius: 4px;
+}
+
+.chat-time {
+  font-size: 10px;
+  color: var(--faint);
+  padding: 0 4px;
+}
+
+.kid-secret-box {
+  background: linear-gradient(135deg, var(--woori-bg), var(--surface-warm));
+  border: 2px dashed var(--woori);
+  border-radius: 20px;
+  padding: 14px;
+  margin-top: 14px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--quiet);
+  border-radius: 14px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: Pretendard, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn .tab-ic { font-size: 19px; line-height: 1; }
+.tab-btn.active {
+  background: var(--surface-warm);
+  color: var(--key);
+}
+
+/* Wide desktop layout */
+@media (min-width: 760px) {
+  .desktop-cols {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+/* Toast & Confetti */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(12px);
+  background: #2B241D;
+  color: #FFF9EF;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  z-index: 100;
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.confetti-piece {
+  position: fixed;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 120;
+  animation: popFall 900ms cubic-bezier(.2,.8,.3,1) forwards;
+}
+
+@keyframes popFall {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.5) rotate(240deg); opacity: 0; }
+}
+
+.hidden { display: none !important; }
+.muted { color: var(--quiet); font-size: 13px; }
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.pwa-install-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(135deg, #FFF2DC, #FFE4C4);
+  border: 2px solid #FFB37B;
+  border-radius: 18px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2B241D;
+}
+.pwa-install-bar.show { display: flex; }
+.pwa-install-btn {
+  appearance: none;
+  border: none;
+  background: #FF7A3D;
+  color: #fff;
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sync-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--quiet);
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pwa-install-bar" id="pwaInstallBar">
+    <span>📲 우리·은우 폰 바탕화면에 앱으로 설치해 두세요!</span>
+    <button type="button" class="pwa-install-btn" id="pwaInstallBtn">앱 설치</button>
+  </div>
+  <header class="guild-header">
+    <div class="header-top">
+      <h1 class="brand-title">🏰 이씨네 가족 퀘스트</h1>
+      <span class="dday-pill" id="nextBdayPill">생일 계산 중</span>
+    </div>
+    <div class="family-strip" id="familyStrip"></div>
+  </header>
+
+  <div id="heroArea"></div>
+  <main id="mainContent"></main>
+</div>
+
+<nav class="tab-bar" aria-label="메뉴">
+  <button class="tab-btn active" data-tab="quests"><span class="tab-ic">⚔️</span><span>퀘스트</span></button>
+  <button class="tab-btn" data-tab="hiclass"><span class="tab-ic">🏫</span><span>학교소식</span></button>
+  <button class="tab-btn" data-tab="shop"><span class="tab-ic">🎁</span><span>보상상점</span></button>
+  <button class="tab-btn" data-tab="chat"><span class="tab-ic">💬</span><span>가족톡</span></button>
+  <button class="tab-btn" data-tab="family"><span class="tab-ic">🏡</span><span>가족·관리</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FB_BASE = "https://lee-family-quest-default-rtdb.firebaseio.com/fq_lee_94861618";
+const CLOUD_CACHE = {};
+
+// Pre-warm cache from localStorage so first paint is instant
+try {
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("fq_")) {
+      CLOUD_CACHE[k] = cloudGet(k);
+    }
+  }
+} catch (e) {}
+
+function setSyncBadge(text) {
+  const el = document.getElementById("syncPill");
+  if (el) el.textContent = text;
+}
+
+function cloudGet(key) {
+  if (Object.prototype.hasOwnProperty.call(CLOUD_CACHE, key)) {
+    return CLOUD_CACHE[key];
+  }
+  try {
+    return cloudGet(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function cloudSet(key, strVal) {
+  const s = String(strVal);
+  CLOUD_CACHE[key] = s;
+  try { cloudSet(key, s); } catch (e) {}
+  setSyncBadge("☁️ 저장 중...");
+  fetch(FB_BASE + "/" + encodeURIComponent(key) + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(s)
+  }).then(() => setSyncBadge("🟢 실시간"))
+    .catch(() => setSyncBadge("⚠️ 오프라인 저장"));
+}
+
+function cloudDel(key) {
+  delete CLOUD_CACHE[key];
+  try { cloudDel(key); } catch (e) {}
+  fetch(FB_BASE + "/" + encodeURIComponent(key) + ".json", {
+    method: "DELETE"
+  }).then(() => setSyncBadge("🟢 실시간"))
+    .catch(() => {});
+}
+
+function applyRemoteSnapshot(data) {
+  if (!data || typeof data !== "object") return;
+  let changed = false;
+  for (const [k, v] of Object.entries(data)) {
+    if (v !== null && v !== undefined && CLOUD_CACHE[k] !== String(v)) {
+      CLOUD_CACHE[k] = String(v);
+      try { cloudSet(k, String(v)); } catch (e) {}
+      changed = true;
+    }
+  }
+  for (const k of Object.keys(CLOUD_CACHE)) {
+    if (k.startsWith("fq_done_") && !(k in data)) {
+      delete CLOUD_CACHE[k];
+      try { cloudDel(k); } catch (e) {}
+      changed = true;
+    }
+  }
+  if (changed && typeof render === "function") {
+    render();
+  }
+}
+
+async function initCloudSync() {
+  try {
+    const res = await fetch(FB_BASE + ".json");
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        applyRemoteSnapshot(data);
+      }
+      setSyncBadge("🟢 실시간");
+    }
+  } catch (e) {
+    setSyncBadge("⚠️ 오프라인");
+  }
+
+  // Real-time SSE listener from Firebase Realtime Database
+  try {
+    const es = new EventSource(FB_BASE + ".json");
+    es.addEventListener("put", (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.path === "/" && msg.data) {
+          applyRemoteSnapshot(msg.data);
+        } else if (msg.path && msg.path.length > 1) {
+          const key = decodeURIComponent(msg.path.slice(1));
+          if (msg.data === null) {
+            delete CLOUD_CACHE[key];
+            try { cloudDel(key); } catch (e) {}
+          } else {
+            CLOUD_CACHE[key] = String(msg.data);
+            try { cloudSet(key, String(msg.data)); } catch (e) {}
+          }
+          if (typeof render === "function") render();
+        }
+        setSyncBadge("🟢 실시간");
+      } catch (e) {}
+    });
+    es.addEventListener("patch", (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.data) applyRemoteSnapshot(msg.data);
+        setSyncBadge("🟢 실시간");
+      } catch (e) {}
+    });
+    es.onerror = () => {
+      setSyncBadge("🔄 재연결 중");
+    };
+  } catch (e) {}
+}
+
+// PWA Service Worker & Install prompt
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const bar = document.getElementById("pwaInstallBar");
+  if (bar) bar.classList.add("show");
+});
+window.addEventListener("appinstalled", () => {
+  const bar = document.getElementById("pwaInstallBar");
+  if (bar) bar.classList.remove("show");
+  deferredInstallPrompt = null;
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("pwaInstallBtn");
+  if (btn) {
+    btn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const bar = document.getElementById("pwaInstallBar");
+      if (bar) bar.classList.remove("show");
+    });
+  }
+  initCloudSync();
+});
+
+const MEMBERS = [
+  { id: "woori", name: "우리", fullName: "이우리", role: "딸", bday: "2016-12-22", avatar: "avatars/woori.png", isKid: true },
+  { id: "eunwoo", name: "은우", fullName: "이은우", role: "아들", bday: "2018-02-26", avatar: "avatars/eunwoo.png", isKid: true },
+  { id: "mom", name: "엄마", fullName: "이재림", role: "엄마", bday: "1994-04-24", avatar: "avatars/mom.png", isKid: false },
+  { id: "dad", name: "아빠", fullName: "이성환", role: "아빠", bday: "1986-05-17", avatar: "avatars/dad.png", isKid: false }
+];
+
+const DEFAULT_QUESTS = [
+  { id: "q_w1", kid: "woori", cat: "매일 루틴", title: "일어나서 이불 정리하기", stars: 10 },
+  { id: "q_w2", kid: "woori", cat: "매일 루틴", title: "아침·저녁 양치 꼼꼼히 하기", stars: 10 },
+  { id: "q_w3", kid: "woori", cat: "학교·숙제", title: "학교 다녀와서 손 씻고 물통 꺼내기", stars: 10 },
+  { id: "q_w4", kid: "woori", cat: "학교·숙제", title: "알림장 확인하고 숙제 다 하기", stars: 20 },
+  { id: "q_w5", kid: "woori", cat: "학교·숙제", title: "내일 시간표 보고 책가방·준비물 챙기기", stars: 15 },
+  { id: "q_w6", kid: "woori", cat: "매일 루틴", title: "책 20분 이상 읽기", stars: 15 },
+
+  { id: "q_e1", kid: "eunwoo", cat: "매일 루틴", title: "혼자 일어나서 세수·양치하기", stars: 10 },
+  { id: "q_e2", kid: "eunwoo", cat: "매일 루틴", title: "밥 남기지 않고 씩씩하게 먹기", stars: 15 },
+  { id: "q_e3", kid: "eunwoo", cat: "매일 루틴", title: "신발 가지런히 놓고 장난감 정리하기", stars: 15 },
+  { id: "q_e4", kid: "eunwoo", cat: "학교·숙제", title: "알림장 엄마·아빠한테 보여주기", stars: 10 },
+  { id: "q_e5", kid: "eunwoo", cat: "학교·숙제", title: "한글·수학 공부 1장 풀기", stars: 20 },
+  { id: "q_e6", kid: "eunwoo", cat: "학교·숙제", title: "내일 가방·물통·준비물 챙기기", stars: 15 }
+];
+
+const DEFAULT_REWARDS = [
+  { id: "r_1", emoji: "📺", name: "유튜브 · 게임 30분 이용권", cost: 50 },
+  { id: "r_2", emoji: "🍦", name: "편의점 간식 1개 고르기", cost: 60 },
+  { id: "r_3", emoji: "🎲", name: "아빠·엄마랑 보드게임 한 판", cost: 80 },
+  { id: "r_4", emoji: "🍕", name: "주말 저녁 메뉴 결정권", cost: 150 },
+  { id: "r_5", emoji: "🎁", name: "소원 선물 저금통 (큰 보상)", cost: 300 }
+];
+
+const DEFAULT_HICLASS = [
+  {
+    id: "hc_demo_1",
+    who: "woori",
+    date: "오늘 학교 이야기",
+    title: "우리 반 알림장 & 준비물 체크",
+    story: "하이클래스 계정을 연결하시면 오늘 선생님이 올리신 알림장, 급식, 가정통신문과 준비물이 여기에 자동으로 올라옵니다! 아이들과 오늘 학교에서 무슨 일이 있었는지 이야기 나눠 보세요.",
+    checkLabel: "내일 준비물·가정통신문 확인 완료!"
+  },
+  {
+    id: "hc_demo_2",
+    who: "eunwoo",
+    date: "오늘 학교 이야기",
+    title: "은우 반 알림장 & 챙길 것",
+    story: "준비물이나 동의서 회신처럼 깜빡하기 쉬운 공지는 체크 버튼으로 바로 확인할 수 있어요. 할아버지·할머니도 가족 탭에서 손주들의 학교 소식을 함께 보실 수 있습니다.",
+    checkLabel: "알림장 확인 및 챙기기 완료!"
+  }
+];
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+
+function readJson(key, fallback) {
+  try {
+    const raw = cloudGet(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function writeJson(key, val) {
+  cloudSet(key, JSON.stringify(val));
+}
+
+function getProfile(kidId) {
+  return readJson("fq_profile_" + kidId, { stars: 0, xp: 0 });
+}
+
+function saveProfile(kidId, prof) {
+  writeJson("fq_profile_" + kidId, prof);
+}
+
+function getLevelInfo(xp) {
+  const level = Math.floor(xp / 100) + 1;
+  const cur = xp % 100;
+  return { level, cur, need: 100 };
+}
+
+function getQuests() {
+  return readJson("fq_quests_list", DEFAULT_QUESTS);
+}
+
+function getQuestStatus(dateStr, qId) {
+  return cloudGet("fq_done_" + dateStr + "_" + qId) || "todo";
+}
+
+function setQuestStatus(dateStr, qId, status) {
+  if (status === "todo") {
+    cloudDel("fq_done_" + dateStr + "_" + qId);
+  } else {
+    cloudSet("fq_done_" + dateStr + "_" + qId, status);
+  }
+}
+
+function getRewards() {
+  return readJson("fq_rewards_list", DEFAULT_REWARDS);
+}
+
+function getClaims() {
+  return readJson("fq_claims_list", []);
+}
+
+function getHiClass() {
+  return readJson("fq_hiclass_notices", DEFAULT_HICLASS);
+}
+
+function isNoticeChecked(id) {
+  return cloudGet("fq_hiclass_check_" + id) === "1";
+}
+
+function getAutoApprove() {
+  return cloudGet("fq_auto_approve") === "1";
+}
+
+function getPin() {
+  return cloudGet("fq_pin") || "0000";
+}
+
+function getCheerCount() {
+  return Number(cloudGet("fq_cheer_hearts") || "0");
+}
+
+function getFamilyNotes() {
+  return readJson("fq_family_notes", [
+    { id: "n1", from: "할머니 · 할아버지", text: "우리, 은우 오늘도 씩씩하게 파이팅! ❤️" }
+  ]);
+}
+
+function getChatMessages() {
+  return readJson("fq_chat_messages", [
+    { id: "c1", sender: "아빠", role: "dad", text: "우리, 은우 오늘 퀘스트 파이팅!", time: "오늘" },
+    { id: "c2", sender: "엄마", role: "mom", text: "학교 다녀와서 알림장 꼭 보여줘~", time: "오늘" }
+  ]);
+}
+
+function getParentSecrets() {
+  return readJson("fq_parent_secrets", []);
+}
+
+function getKidSecret(kidId) {
+  return readJson("fq_kid_secret_" + kidId, { mood: "😊", wish: "" });
+}
+
+let activeMember = sessionStorage.getItem("fq_active_member") || "woori";
+let activeTab = sessionStorage.getItem("fq_active_tab") || "quests";
+let parentUnlocked = sessionStorage.getItem("fq_parent_unlocked") === "1";
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function burstConfetti(x, y) {
+  const colors = ["#F59E0B", "#10B981", "#EC4899", "#3B82F6", "#FF7A3D"];
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement("div");
+    p.className = "confetti-piece";
+    p.style.left = (x || window.innerWidth / 2) + "px";
+    p.style.top = (y || window.innerHeight / 2) + "px";
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty("--dx", (Math.random() * 180 - 90) + "px");
+    p.style.setProperty("--dy", (Math.random() * -120 - 20) + "px");
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 950);
+  }
+}
+
+function calcNextBday() {
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let best = null;
+  for (const m of MEMBERS) {
+    const parts = m.bday.split("-").map(Number);
+    let next = new Date(now.getFullYear(), parts[1] - 1, parts[2]);
+    if (next < todayMidnight) {
+      next = new Date(now.getFullYear() + 1, parts[1] - 1, parts[2]);
+    }
+    const diff = Math.round((next - todayMidnight) / 86400000);
+    if (!best || diff < best.diff) {
+      best = { name: m.name, diff };
+    }
+  }
+  return best;
+}
+
+function renderHeader() {
+  const nextB = calcNextBday();
+  const pill = document.getElementById("nextBdayPill");
+  if (nextB.diff === 0) {
+    pill.textContent = "🎂 오늘 " + nextB.name + " 생일!";
+  } else {
+    pill.textContent = "🎂 " + nextB.name + " 생일 D-" + nextB.diff;
+  }
+
+  const strip = document.getElementById("familyStrip");
+  strip.innerHTML = "";
+  for (const m of MEMBERS) {
+    const btn = document.createElement("button");
+    btn.className = "member-chip" + (activeMember === m.id ? " active" : "");
+    btn.dataset.role = m.id;
+    btn.type = "button";
+
+    const img = document.createElement("img");
+    img.className = "avatar-img";
+    img.src = m.avatar;
+    img.alt = m.name;
+
+    const nm = document.createElement("span");
+    nm.className = "member-name";
+    nm.textContent = m.name;
+
+    const sub = document.createElement("span");
+    sub.className = "member-sub";
+    if (m.isKid) {
+      const p = getProfile(m.id);
+      sub.textContent = "⭐ " + p.stars;
+    } else {
+      sub.textContent = "보호자";
+    }
+
+    btn.append(img, nm, sub);
+    btn.addEventListener("click", () => {
+      activeMember = m.id;
+      sessionStorage.setItem("fq_active_member", m.id);
+      if (!m.isKid && activeTab === "quests") {
+        activeTab = "family";
+        sessionStorage.setItem("fq_active_tab", "family");
+      }
+      if (m.isKid && activeTab === "family") {
+        activeTab = "quests";
+        sessionStorage.setItem("fq_active_tab", "quests");
+      }
+      render();
+    });
+    strip.appendChild(btn);
+  }
+}
+
+function renderHero() {
+  const area = document.getElementById("heroArea");
+  area.innerHTML = "";
+  const m = MEMBERS.find(x => x.id === activeMember) || MEMBERS[0];
+
+  const card = document.createElement("div");
+  card.className = "hero-card";
+
+  const img = document.createElement("img");
+  img.className = "hero-avatar";
+  img.src = m.avatar;
+  img.alt = m.name;
+
+  const info = document.createElement("div");
+  info.className = "hero-info";
+
+  if (m.isKid) {
+    const prof = getProfile(m.id);
+    const lv = getLevelInfo(prof.xp);
+    const today = todayStr();
+    const myQuests = getQuests().filter(q => q.kid === m.id);
+    const doneCnt = myQuests.filter(q => getQuestStatus(today, q.id) === "approved").length;
+    const pendCnt = myQuests.filter(q => getQuestStatus(today, q.id) === "pending").length;
+
+    const row = document.createElement("div");
+    row.className = "hero-row";
+
+    const title = document.createElement("div");
+    title.className = "hero-title title-font";
+    title.textContent = m.name + " 모험가 ";
+    const lvSpan = document.createElement("span");
+    lvSpan.className = "lv-badge";
+    lvSpan.textContent = "Lv." + lv.level;
+    title.appendChild(lvSpan);
+
+    const coin = document.createElement("div");
+    coin.className = "coin-badge";
+    coin.textContent = "⭐ " + prof.stars;
+    row.append(title, coin);
+
+    const track = document.createElement("div");
+    track.className = "xp-track";
+    const fill = document.createElement("div");
+    fill.className = "xp-fill";
+    fill.style.width = lv.cur + "%";
+    track.appendChild(fill);
+
+    const meta = document.createElement("div");
+    meta.className = "hero-meta";
+    const s1 = document.createElement("span");
+    s1.textContent = "오늘 완료 " + doneCnt + "/" + myQuests.length + (pendCnt ? " (확인중 " + pendCnt + ")" : "");
+    const s2 = document.createElement("span");
+    s2.textContent = "다음 레벨까지 " + (lv.need - lv.cur) + " XP";
+    meta.append(s1, s2);
+
+    info.append(row, track, meta);
+  } else {
+    const today = todayStr();
+    const allQuests = getQuests();
+    const pendingQuests = allQuests.filter(q => getQuestStatus(today, q.id) === "pending").length;
+    const pendingClaims = getClaims().filter(c => c.status === "pending").length;
+
+    const row = document.createElement("div");
+    row.className = "hero-row";
+    const title = document.createElement("div");
+    title.className = "hero-title title-font";
+    title.textContent = m.fullName + " (" + m.role + ")";
+    row.appendChild(title);
+
+    const meta = document.createElement("div");
+    meta.className = "hero-meta";
+    const s1 = document.createElement("span");
+    s1.textContent = "승인 대기: 퀘스트 " + pendingQuests + "건 · 보상 " + pendingClaims + "건";
+    meta.appendChild(s1);
+    info.append(row, meta);
+  }
+
+  card.append(img, info);
+  area.appendChild(card);
+}
+
+function toggleQuest(q, ev) {
+  const today = todayStr();
+  const cur = getQuestStatus(today, q.id);
+  const auto = getAutoApprove();
+
+  if (cur === "todo") {
+    if (auto) {
+      setQuestStatus(today, q.id, "approved");
+      const prof = getProfile(q.kid);
+      prof.stars += q.stars;
+      prof.xp += q.stars;
+      saveProfile(q.kid, prof);
+      burstConfetti(ev.clientX, ev.clientY);
+      showToast("완료! +" + q.stars + "⭐ 지급됐어요!");
+    } else {
+      setQuestStatus(today, q.id, "pending");
+      burstConfetti(ev.clientX, ev.clientY);
+      showToast("완료 체크! 엄마·아빠 확인 후 별코인이 들어와요 ✨");
+    }
+  } else if (cur === "pending") {
+    setQuestStatus(today, q.id, "todo");
+    showToast("완료를 취소했어요.");
+  } else {
+    showToast("이미 엄마·아빠가 승인한 퀘스트예요!");
+    return;
+  }
+  render();
+}
+
+function renderQuestsTab(root) {
+  const kidId = (activeMember === "woori" || activeMember === "eunwoo") ? activeMember : "woori";
+  const kidMember = MEMBERS.find(x => x.id === kidId);
+  const today = todayStr();
+  const quests = getQuests().filter(q => q.kid === kidId);
+
+  const head = document.createElement("div");
+  head.className = "section-head";
+  const h2 = document.createElement("h2");
+  h2.className = "section-title";
+  h2.textContent = "⚔️ " + kidMember.name + "의 오늘 퀘스트";
+  const cnt = document.createElement("span");
+  cnt.className = "section-count";
+  const doneCnt = quests.filter(q => getQuestStatus(today, q.id) !== "todo").length;
+  cnt.textContent = doneCnt + " / " + quests.length + " 체크됨";
+  head.append(h2, cnt);
+  root.appendChild(head);
+
+  if (activeMember === "mom" || activeMember === "dad") {
+    const switcher = document.createElement("div");
+    switcher.className = "pill-row";
+    switcher.style.marginBottom = "10px";
+    ["woori", "eunwoo"].forEach(id => {
+      const m = MEMBERS.find(x => x.id === id);
+      const b = document.createElement("button");
+      b.className = "btn " + (kidId === id ? "btn-primary" : "btn-soft");
+      b.textContent = m.name + " 퀘스트 보기";
+      b.addEventListener("click", () => {
+        activeMember = id;
+        sessionStorage.setItem("fq_active_member", id);
+        render();
+      });
+      switcher.appendChild(b);
+    });
+    root.appendChild(switcher);
+  }
+
+  const list = document.createElement("div");
+  list.className = "quest-list";
+  for (const q of quests) {
+    const st = getQuestStatus(today, q.id);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "quest-item " + st;
+
+    const chk = document.createElement("span");
+    chk.className = "q-check";
+    chk.textContent = st === "approved" ? "✓" : (st === "pending" ? "⏳" : "");
+
+    const body = document.createElement("div");
+    body.className = "q-body";
+    const qt = document.createElement("div");
+    qt.className = "q-title";
+    qt.textContent = q.title;
+
+    const qs = document.createElement("div");
+    qs.className = "q-sub";
+    const tag = document.createElement("span");
+    tag.className = "q-tag";
+    tag.textContent = q.cat;
+    const stText = document.createElement("span");
+    stText.textContent = st === "approved" ? "승인 완료!" : (st === "pending" ? "엄마·아빠 확인 대기중" : "탭해서 완료하기");
+    qs.append(tag, stText);
+    body.append(qt, qs);
+
+    const rw = document.createElement("span");
+    rw.className = "q-reward";
+    rw.textContent = "+" + q.stars + "⭐";
+
+    btn.append(chk, body, rw);
+    btn.addEventListener("click", (ev) => toggleQuest(q, ev));
+    list.appendChild(btn);
+  }
+  root.appendChild(list);
+
+  // Kid-only secret space (hidden when viewing as parents)
+  if (activeMember === "woori" || activeMember === "eunwoo") {
+    const sec = getKidSecret(kidId);
+    const kBox = document.createElement("div");
+    kBox.className = "kid-secret-box";
+
+    const kTitle = document.createElement("h3");
+    kTitle.className = "section-title";
+    kTitle.style.fontSize = "17px";
+    kTitle.style.marginBottom = "8px";
+    kTitle.textContent = "✨ " + kidMember.name + "만의 비밀 보물함 (어른들 비밀!)";
+
+    const moodRow = document.createElement("div");
+    moodRow.className = "pill-row";
+    moodRow.style.marginBottom = "10px";
+    ["😊 기분 최고", "🤩 신나요", "😴 졸려요", "😤 속상해"].forEach(mLbl => {
+      const em = mLbl.split(" ")[0];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn " + (sec.mood === em ? "btn-primary" : "btn-soft");
+      b.textContent = mLbl;
+      b.addEventListener("click", () => {
+        const cur = getKidSecret(kidId);
+        cur.mood = em;
+        writeJson("fq_kid_secret_" + kidId, cur);
+        showToast("오늘 기분 저장 완료! " + em);
+        render();
+      });
+      moodRow.appendChild(b);
+    });
+
+    const wInp = document.createElement("input");
+    wInp.className = "input";
+    wInp.value = sec.wish || "";
+    wInp.placeholder = "내가 몰래 갖고 싶은 소원이나 비밀 메모 적기";
+
+    const wBtn = document.createElement("button");
+    wBtn.type = "button";
+    wBtn.className = "btn btn-primary";
+    wBtn.style.marginTop = "8px";
+    wBtn.style.width = "100%";
+    wBtn.textContent = "비밀 소원 저장하기";
+    wBtn.addEventListener("click", () => {
+      const cur = getKidSecret(kidId);
+      cur.wish = wInp.value.trim();
+      writeJson("fq_kid_secret_" + kidId, cur);
+      showToast("비밀 보물함에 꼭꼭 숨겨 뒀어요! ✨");
+    });
+
+    kBox.append(kTitle, moodRow, wInp, wBtn);
+    root.appendChild(kBox);
+  }
+}
+
+function renderHiClassTab(root) {
+  const head = document.createElement("div");
+  head.className = "section-head";
+  const h2 = document.createElement("h2");
+  h2.className = "section-title";
+  h2.textContent = "🏫 하이클래스 · 오늘 학교 이야기";
+  root.appendChild(head);
+
+  const notices = getHiClass();
+  for (const n of notices) {
+    const card = document.createElement("div");
+    card.className = "notice-card";
+
+    const top = document.createElement("div");
+    top.className = "notice-top";
+    const who = document.createElement("span");
+    who.className = "notice-who " + (n.who || "all");
+    who.textContent = n.who === "woori" ? "우리 반" : (n.who === "eunwoo" ? "은우 반" : "학교 전체");
+    const dt = document.createElement("span");
+    dt.className = "notice-date";
+    dt.textContent = n.date || "";
+    top.append(who, dt);
+
+    const title = document.createElement("div");
+    title.className = "notice-title";
+    title.textContent = n.title;
+
+    const story = document.createElement("div");
+    story.className = "notice-story";
+    story.textContent = n.story;
+
+    const checked = isNoticeChecked(n.id);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "notice-check-btn" + (checked ? " checked" : "");
+    const lbl = document.createElement("span");
+    lbl.textContent = (checked ? "✅ " : "⬜ ") + (n.checkLabel || "확인 완료!");
+    const tag = document.createElement("span");
+    tag.textContent = checked ? "챙김 완료" : "탭해서 체크";
+    btn.append(lbl, tag);
+    btn.addEventListener("click", () => {
+      const next = !isNoticeChecked(n.id);
+      cloudSet("fq_hiclass_check_" + n.id, next ? "1" : "0");
+      showToast(next ? "깜빡하지 않게 체크했어요! ✅" : "체크를 풀었어요.");
+      render();
+    });
+
+    card.append(top, title, story, btn);
+    root.appendChild(card);
+  }
+
+  // Add notice box for parents + connect prompt
+  const addCard = document.createElement("div");
+  addCard.className = "card";
+  const addTitle = document.createElement("h3");
+  addTitle.className = "section-title";
+  addTitle.style.marginBottom = "8px";
+  addTitle.textContent = "📝 새 학교 알림 · 준비물 적기";
+
+  const form = document.createElement("div");
+  form.className = "form-stack";
+
+  const selWho = document.createElement("select");
+  selWho.className = "select";
+  [["woori", "우리 반"], ["eunwoo", "은우 반"], ["all", "공통"]].forEach(([v, t]) => {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = t;
+    selWho.appendChild(o);
+  });
+
+  const inpTitle = document.createElement("input");
+  inpTitle.className = "input";
+  inpTitle.placeholder = "예: 내일 미술 시간 크레파스 챙기기";
+
+  const inpStory = document.createElement("textarea");
+  inpStory.className = "textarea";
+  inpStory.rows = 2;
+  inpStory.placeholder = "오늘 학교에서 있었던 일이나 알림장 내용을 적어 주세요";
+
+  const btnSave = document.createElement("button");
+  btnSave.type = "button";
+  btnSave.className = "btn btn-primary";
+  btnSave.textContent = "알림 추가하기";
+  btnSave.addEventListener("click", () => {
+    const t = inpTitle.value.trim();
+    const s = inpStory.value.trim();
+    if (!t) { showToast("제목을 입력해 주세요!"); return; }
+    const list = getHiClass();
+    list.unshift({
+      id: "hc_" + Date.now(),
+      who: selWho.value,
+      date: todayStr(),
+      title: t,
+      story: s || t,
+      checkLabel: "준비 및 확인 완료!"
+    });
+    writeJson("fq_hiclass_notices", list);
+    showToast("학교 알림을 추가했어요!");
+    render();
+  });
+
+  const syncLink = document.createElement("a");
+  syncLink.className = "btn btn-soft";
+  syncLink.href = "prompt:이씨네 가족 퀘스트 미니앱에 하이클래스 계정 연동해서 알림장 자동으로 올려줘";
+  syncLink.textContent = "🔗 라리비서에게 하이클래스 자동 연동 부탁하기";
+
+  form.append(selWho, inpTitle, inpStory, btnSave, syncLink);
+  addCard.append(addTitle, form);
+  root.appendChild(addCard);
+}
+
+function renderShopTab(root) {
+  const kidId = (activeMember === "woori" || activeMember === "eunwoo") ? activeMember : "woori";
+  const kidMember = MEMBERS.find(x => x.id === kidId);
+  const prof = getProfile(kidId);
+
+  const head = document.createElement("div");
+  head.className = "section-head";
+  const h2 = document.createElement("h2");
+  h2.className = "section-title";
+  h2.textContent = "🎁 " + kidMember.name + "의 보상 상점";
+  const bal = document.createElement("span");
+  bal.className = "section-count";
+  bal.textContent = "보유 ⭐ " + prof.stars;
+  head.append(h2, bal);
+  root.appendChild(head);
+
+  const grid = document.createElement("div");
+  grid.className = "reward-grid";
+  for (const r of getRewards()) {
+    const card = document.createElement("div");
+    card.className = "reward-card";
+
+    const em = document.createElement("div");
+    em.className = "reward-emoji";
+    em.textContent = r.emoji;
+
+    const nm = document.createElement("div");
+    nm.className = "reward-name";
+    nm.textContent = r.name;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "reward-btn";
+    btn.disabled = prof.stars < r.cost;
+    btn.textContent = prof.stars >= r.cost ? ("⭐ " + r.cost + " 교환하기") : ("⭐ " + r.cost + " 필요");
+    btn.addEventListener("click", (ev) => {
+      if (prof.stars < r.cost) return;
+      prof.stars -= r.cost;
+      saveProfile(kidId, prof);
+      const claims = getClaims();
+      claims.unshift({
+        id: "cl_" + Date.now(),
+        kid: kidId,
+        kidName: kidMember.name,
+        emoji: r.emoji,
+        name: r.name,
+        cost: r.cost,
+        date: todayStr(),
+        status: "pending"
+      });
+      writeJson("fq_claims_list", claims);
+      burstConfetti(ev.clientX, ev.clientY);
+      showToast(r.name + " 교환 신청 완료! 엄마·아빠에게 보냈어요 🎉");
+      render();
+    });
+
+    card.append(em, nm, btn);
+    grid.appendChild(card);
+  }
+  root.appendChild(grid);
+
+  const claims = getClaims().filter(c => c.kid === kidId);
+  if (claims.length) {
+    const cHead = document.createElement("div");
+    cHead.className = "section-head";
+    const ch2 = document.createElement("h3");
+    ch2.className = "section-title";
+    ch2.textContent = "🎟️ 최근 보상 교환 내역";
+    cHead.appendChild(ch2);
+    root.appendChild(cHead);
+
+    const cCard = document.createElement("div");
+    cCard.className = "card";
+    for (const c of claims.slice(0, 6)) {
+      const row = document.createElement("div");
+      row.className = "bday-row";
+      const left = document.createElement("span");
+      left.textContent = c.emoji + " " + c.name + " (" + c.date + ")";
+      const right = document.createElement("span");
+      right.style.fontWeight = "700";
+      right.style.color = c.status === "done" ? "var(--green)" : "var(--woori)";
+      right.textContent = c.status === "done" ? "사용 완료" : "대기중";
+      row.append(left, right);
+      cCard.appendChild(row);
+    }
+    root.appendChild(cCard);
+  }
+}
+
+function renderFamilyTab(root) {
+  const cols = document.createElement("div");
+  cols.className = "desktop-cols";
+
+  // Left: Grandparents & Family Cheer Board (Always open, read-friendly)
+  const leftCol = document.createElement("div");
+
+  const gpHead = document.createElement("div");
+  gpHead.className = "section-head";
+  const gpTitle = document.createElement("h2");
+  gpTitle.className = "section-title";
+  gpTitle.textContent = "👵👴 우리 가족 · 조부모님 소식함";
+  gpHead.appendChild(gpTitle);
+  leftCol.appendChild(gpHead);
+
+  const gpCard = document.createElement("div");
+  gpCard.className = "card";
+
+  const today = todayStr();
+  const quests = getQuests();
+  ["woori", "eunwoo"].forEach(id => {
+    const m = MEMBERS.find(x => x.id === id);
+    const prof = getProfile(id);
+    const lv = getLevelInfo(prof.xp);
+    const myQ = quests.filter(q => q.kid === id);
+    const doneCnt = myQ.filter(q => getQuestStatus(today, q.id) === "approved").length;
+
+    const row = document.createElement("div");
+    row.className = "bday-row";
+    const l = document.createElement("span");
+    l.textContent = (id === "woori" ? "🌟 " : "🦖 ") + m.fullName + " (Lv." + lv.level + ")";
+    l.style.fontWeight = "700";
+    const r = document.createElement("span");
+    r.textContent = "오늘 " + doneCnt + "/" + myQ.length + " 완료 · ⭐ " + prof.stars;
+    row.append(l, r);
+    gpCard.appendChild(row);
+  });
+
+  const cheerBox = document.createElement("div");
+  cheerBox.className = "cheer-box";
+  cheerBox.style.marginTop = "12px";
+  const cheerLbl = document.createElement("div");
+  cheerLbl.className = "muted";
+  cheerLbl.textContent = "할아버지 · 할머니 · 외할아버지 · 외할머니의 응원 하트";
+  const cheerNum = document.createElement("div");
+  cheerNum.className = "cheer-count";
+  cheerNum.textContent = "❤️ " + getCheerCount();
+  const cheerBtn = document.createElement("button");
+  cheerBtn.type = "button";
+  cheerBtn.className = "btn btn-primary";
+  cheerBtn.textContent = "❤️ 우리·은우 응원 하트 보내기";
+  cheerBtn.addEventListener("click", (ev) => {
+    cloudSet("fq_cheer_hearts", String(getCheerCount() + 1));
+    burstConfetti(ev.clientX, ev.clientY);
+    showToast("따뜻한 응원 하트를 보냈어요! ❤️");
+    render();
+  });
+  cheerBox.append(cheerLbl, cheerNum, cheerBtn);
+  gpCard.appendChild(cheerBox);
+
+  // Family notes
+  const notes = getFamilyNotes();
+  notes.slice(0, 5).forEach(nt => {
+    const r = document.createElement("div");
+    r.className = "bday-row";
+    const l = document.createElement("span");
+    l.textContent = nt.from + ": " + nt.text;
+    r.appendChild(l);
+    gpCard.appendChild(r);
+  });
+
+  const noteForm = document.createElement("div");
+  noteForm.className = "form-stack";
+  noteForm.style.marginTop = "10px";
+  const selFrom = document.createElement("select");
+  selFrom.className = "select";
+  ["할머니", "할아버지", "외할머니", "외할아버지", "엄마", "아빠"].forEach(v => {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    selFrom.appendChild(o);
+  });
+  const inpNote = document.createElement("input");
+  inpNote.className = "input";
+  inpNote.placeholder = "아이들에게 한마디 남겨 주세요!";
+  const btnNote = document.createElement("button");
+  btnNote.type = "button";
+  btnNote.className = "btn btn-soft";
+  btnNote.textContent = "응원 메시지 남기기";
+  btnNote.addEventListener("click", () => {
+    const txt = inpNote.value.trim();
+    if (!txt) return;
+    const list = getFamilyNotes();
+    list.unshift({ id: "n_" + Date.now(), from: selFrom.value, text: txt });
+    writeJson("fq_family_notes", list);
+    showToast("응원 메시지를 남겼어요!");
+    render();
+  });
+  noteForm.append(selFrom, inpNote, btnNote);
+  gpCard.appendChild(noteForm);
+  leftCol.appendChild(gpCard);
+
+  // Family Birthdays
+  const bCard = document.createElement("div");
+  bCard.className = "card";
+  const bTitle = document.createElement("h3");
+  bTitle.className = "section-title";
+  bTitle.style.marginBottom = "8px";
+  bTitle.textContent = "🎂 우리 가족 생일";
+  bCard.appendChild(bTitle);
+  MEMBERS.forEach(m => {
+    const r = document.createElement("div");
+    r.className = "bday-row";
+    const l = document.createElement("span");
+    l.textContent = m.fullName + " (" + m.role + ")";
+    l.style.fontWeight = "700";
+    const rr = document.createElement("span");
+    rr.textContent = m.bday;
+    rr.className = "muted";
+    r.append(l, rr);
+    bCard.appendChild(r);
+  });
+  leftCol.appendChild(bCard);
+
+  // Right: Parent Approval & Admin (PIN-protected)
+  const rightCol = document.createElement("div");
+  const pHead = document.createElement("div");
+  pHead.className = "section-head";
+  const pTitle = document.createElement("h2");
+  pTitle.className = "section-title";
+  pTitle.textContent = "🛡️ 부모님 승인 · 관리";
+  pHead.appendChild(pTitle);
+  rightCol.appendChild(pHead);
+
+  const pCard = document.createElement("div");
+  pCard.className = "card";
+
+  if (!parentUnlocked) {
+    const msg = document.createElement("p");
+    msg.className = "muted";
+    msg.style.marginTop = "0";
+    msg.textContent = "아이들이 몰래 승인하지 못하도록 부모 PIN(기본 0000)으로 보호되어 있어요.";
+    const inpPin = document.createElement("input");
+    inpPin.className = "input";
+    inpPin.type = "password";
+    inpPin.inputMode = "numeric";
+    inpPin.placeholder = "PIN 4자리 (기본 0000)";
+    const btnUnlock = document.createElement("button");
+    btnUnlock.type = "button";
+    btnUnlock.className = "btn btn-primary";
+    btnUnlock.style.marginTop = "8px";
+    btnUnlock.style.width = "100%";
+    btnUnlock.textContent = "🔓 부모 모드 열기";
+    btnUnlock.addEventListener("click", () => {
+      if (inpPin.value.trim() === getPin()) {
+        parentUnlocked = true;
+        sessionStorage.setItem("fq_parent_unlocked", "1");
+        render();
+      } else {
+        showToast("비밀번호가 달라요! (기본 0000)");
+      }
+    });
+    pCard.append(msg, inpPin, btnUnlock);
+  } else {
+    // Pending quests
+    const pendQ = quests.filter(q => getQuestStatus(today, q.id) === "pending");
+    const qSub = document.createElement("h3");
+    qSub.className = "section-title";
+    qSub.style.fontSize = "16px";
+    qSub.style.marginBottom = "8px";
+    qSub.textContent = "⏳ 승인 대기 퀘스트 (" + pendQ.length + ")";
+    pCard.appendChild(qSub);
+
+    if (!pendQ.length) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.style.marginBottom = "12px";
+      empty.textContent = "지금 대기 중인 퀘스트가 없어요.";
+      pCard.appendChild(empty);
+    } else {
+      pendQ.forEach(q => {
+        const kid = MEMBERS.find(x => x.id === q.kid);
+        const row = document.createElement("div");
+        row.className = "bday-row";
+        const l = document.createElement("span");
+        l.textContent = kid.name + " · " + q.title + " (+" + q.stars + "⭐)";
+        const acts = document.createElement("div");
+        acts.className = "pill-row";
+        const okBtn = document.createElement("button");
+        okBtn.className = "btn btn-green";
+        okBtn.textContent = "승인";
+        okBtn.addEventListener("click", () => {
+          setQuestStatus(today, q.id, "approved");
+          const prof = getProfile(q.kid);
+          prof.stars += q.stars;
+          prof.xp += q.stars;
+          saveProfile(q.kid, prof);
+          showToast(kid.name + "에게 +" + q.stars + "⭐ 지급!");
+          render();
+        });
+        const noBtn = document.createElement("button");
+        noBtn.className = "btn btn-soft";
+        noBtn.textContent = "반려";
+        noBtn.addEventListener("click", () => {
+          setQuestStatus(today, q.id, "todo");
+          showToast("다시 해 오기로 돌려보냈어요.");
+          render();
+        });
+        acts.append(okBtn, noBtn);
+        row.append(l, acts);
+        pCard.appendChild(row);
+      });
+    }
+
+    // Pending reward claims
+    const pendC = getClaims().filter(c => c.status === "pending");
+    const cSub = document.createElement("h3");
+    cSub.className = "section-title";
+    cSub.style.fontSize = "16px";
+    cSub.style.margin = "14px 0 8px";
+    cSub.textContent = "🎁 보상 교환 요청 (" + pendC.length + ")";
+    pCard.appendChild(cSub);
+
+    if (!pendC.length) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = "대기 중인 보상 요청이 없어요.";
+      pCard.appendChild(empty);
+    } else {
+      pendC.forEach(c => {
+        const row = document.createElement("div");
+        row.className = "bday-row";
+        const l = document.createElement("span");
+        l.textContent = c.kidName + " · " + c.emoji + " " + c.name;
+        const okBtn = document.createElement("button");
+        okBtn.className = "btn btn-primary";
+        okBtn.textContent = "지급 완료";
+        okBtn.addEventListener("click", () => {
+          const all = getClaims();
+          const tgt = all.find(x => x.id === c.id);
+          if (tgt) tgt.status = "done";
+          writeJson("fq_claims_list", all);
+          showToast("보상 지급 완료 처리했어요!");
+          render();
+        });
+        row.append(l, okBtn);
+        pCard.appendChild(row);
+      });
+    }
+
+    // Add new quest
+    const addQTitle = document.createElement("h3");
+    addQTitle.className = "section-title";
+    addQTitle.style.fontSize = "16px";
+    addQTitle.style.margin = "16px 0 8px";
+    addQTitle.textContent = "➕ 새 퀘스트 추가";
+    const qForm = document.createElement("div");
+    qForm.className = "form-stack";
+    const row2 = document.createElement("div");
+    row2.className = "row-2";
+    const sKid = document.createElement("select");
+    sKid.className = "select";
+    [["woori", "우리"], ["eunwoo", "은우"]].forEach(([v, t]) => {
+      const o = document.createElement("option"); o.value = v; o.textContent = t; sKid.appendChild(o);
+    });
+    const sStars = document.createElement("select");
+    sStars.className = "select";
+    [10, 15, 20, 30, 50].forEach(n => {
+      const o = document.createElement("option"); o.value = n; o.textContent = "+" + n + "⭐"; sStars.appendChild(o);
+    });
+    row2.append(sKid, sStars);
+    const inpQ = document.createElement("input");
+    inpQ.className = "input";
+    inpQ.placeholder = "예: 줄넘기 50번 하기";
+    const btnAddQ = document.createElement("button");
+    btnAddQ.className = "btn btn-primary";
+    btnAddQ.textContent = "퀘스트 등록";
+    btnAddQ.addEventListener("click", () => {
+      const t = inpQ.value.trim();
+      if (!t) return;
+      const list = getQuests();
+      list.push({ id: "q_" + Date.now(), kid: sKid.value, cat: "특별 미션", title: t, stars: Number(sStars.value) });
+      writeJson("fq_quests_list", list);
+      showToast("새 퀘스트가 추가됐어요!");
+      render();
+    });
+    qForm.append(row2, inpQ, btnAddQ);
+    pCard.append(addQTitle, qForm);
+
+    // Settings: auto-approve & lock
+    const setRow = document.createElement("div");
+    setRow.className = "pill-row";
+    setRow.style.marginTop = "14px";
+    const autoBtn = document.createElement("button");
+    autoBtn.className = "btn btn-soft";
+    autoBtn.textContent = getAutoApprove() ? "⚡ 즉시 지급 모드 (켜짐)" : "🛡️ 부모 승인 후 지급 (켜짐)";
+    autoBtn.addEventListener("click", () => {
+      cloudSet("fq_auto_approve", getAutoApprove() ? "0" : "1");
+      render();
+    });
+    const lockBtn = document.createElement("button");
+    lockBtn.className = "btn btn-soft";
+    lockBtn.textContent = "🔒 잠그기";
+    lockBtn.addEventListener("click", () => {
+      parentUnlocked = false;
+      sessionStorage.setItem("fq_parent_unlocked", "0");
+      render();
+    });
+    setRow.append(autoBtn, lockBtn);
+    pCard.appendChild(setRow);
+
+    // Parent-only secret notes (hidden behind PIN!)
+    const secTitle = document.createElement("h3");
+    secTitle.className = "section-title";
+    secTitle.style.fontSize = "16px";
+    secTitle.style.margin = "16px 0 8px";
+    secTitle.textContent = "🔒 부모님 전용 비밀 메모 (아이들 비공개)";
+    pCard.appendChild(secTitle);
+
+    const secrets = getParentSecrets();
+    secrets.slice(0, 5).forEach(s => {
+      const row = document.createElement("div");
+      row.className = "bday-row";
+      const l = document.createElement("span");
+      l.textContent = "• " + s.text + " (" + s.date + ")";
+      const del = document.createElement("button");
+      del.className = "btn btn-soft";
+      del.textContent = "삭제";
+      del.addEventListener("click", () => {
+        const next = getParentSecrets().filter(x => x.id !== s.id);
+        writeJson("fq_parent_secrets", next);
+        render();
+      });
+      row.append(l, del);
+      pCard.appendChild(row);
+    });
+
+    const secForm = document.createElement("div");
+    secForm.className = "form-stack";
+    secForm.style.marginTop = "8px";
+    const inpSec = document.createElement("input");
+    inpSec.className = "input";
+    inpSec.placeholder = "예: 우리 생일선물 예산 / 선생님 상담 내용 메모";
+    const btnSec = document.createElement("button");
+    btnSec.type = "button";
+    btnSec.className = "btn btn-soft";
+    btnSec.textContent = "부모 비밀 메모 저장";
+    btnSec.addEventListener("click", () => {
+      const txt = inpSec.value.trim();
+      if (!txt) return;
+      const list = getParentSecrets();
+      list.unshift({ id: "ps_" + Date.now(), text: txt, date: todayStr() });
+      writeJson("fq_parent_secrets", list);
+      showToast("부모님 전용 메모에 저장했어요!");
+      render();
+    });
+    secForm.append(inpSec, btnSec);
+    pCard.appendChild(secForm);
+  }
+
+  rightCol.appendChild(pCard);
+  cols.append(leftCol, rightCol);
+  root.appendChild(cols);
+}
+
+function renderChatTab(root) {
+  const head = document.createElement("div");
+  head.className = "section-head";
+  const h2 = document.createElement("h2");
+  h2.className = "section-title";
+  h2.textContent = "💬 이씨네 가족 톡방";
+  head.appendChild(h2);
+  root.appendChild(head);
+
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const box = document.createElement("div");
+  box.className = "chat-box";
+  const msgs = getChatMessages();
+  const curMember = MEMBERS.find(x => x.id === activeMember) || MEMBERS[0];
+
+  for (const m of msgs) {
+    const item = document.createElement("div");
+    item.className = "chat-msg " + (m.role === activeMember ? "mine" : "other");
+
+    const sender = document.createElement("div");
+    sender.className = "chat-sender";
+    sender.textContent = m.sender;
+
+    const bbl = document.createElement("div");
+    bbl.className = "chat-bubble";
+    bbl.textContent = m.text;
+
+    const tm = document.createElement("div");
+    tm.className = "chat-time";
+    tm.textContent = m.time || "";
+
+    item.append(sender, bbl, tm);
+    box.appendChild(item);
+  }
+  card.appendChild(box);
+
+  const form = document.createElement("div");
+  form.className = "form-stack";
+  form.style.marginTop = "10px";
+
+  const selWho = document.createElement("select");
+  selWho.className = "select";
+  [
+    [curMember.id, curMember.name + " (" + curMember.fullName + ")"],
+    ["grandma", "할머니"],
+    ["grandpa", "할아버지"],
+    ["mgrandma", "외할머니"],
+    ["mgrandpa", "외할아버지"]
+  ].forEach(([v, t]) => {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = "보내는 사람: " + t;
+    selWho.appendChild(o);
+  });
+
+  const inp = document.createElement("input");
+  inp.className = "input";
+  inp.placeholder = "가족에게 메시지 보내기...";
+
+  const sendBtn = document.createElement("button");
+  sendBtn.type = "button";
+  sendBtn.className = "btn btn-primary";
+  sendBtn.textContent = "보내기";
+
+  const sendMsg = () => {
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const whoMap = {
+      woori: "우리", eunwoo: "은우", mom: "엄마", dad: "아빠",
+      grandma: "할머니", grandpa: "할아버지", mgrandma: "외할머니", mgrandpa: "외할아버지"
+    };
+    const now = new Date();
+    const tStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    const list = getChatMessages();
+    list.push({
+      id: "cm_" + Date.now(),
+      sender: whoMap[selWho.value] || curMember.name,
+      role: selWho.value,
+      text: txt,
+      time: tStr
+    });
+    writeJson("fq_chat_messages", list.slice(-60));
+    inp.value = "";
+    render();
+  };
+
+  sendBtn.addEventListener("click", sendMsg);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
+
+  form.append(selWho, inp, sendBtn);
+  card.appendChild(form);
+  root.appendChild(card);
+
+  setTimeout(() => { box.scrollTop = box.scrollHeight; }, 20);
+}
+
+function render() {
+  renderHeader();
+  renderHero();
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === activeTab);
+  });
+
+  const main = document.getElementById("mainContent");
+  main.innerHTML = "";
+  if (activeTab === "quests") renderQuestsTab(main);
+  else if (activeTab === "hiclass") renderHiClassTab(main);
+  else if (activeTab === "shop") renderShopTab(main);
+  else if (activeTab === "chat") renderChatTab(main);
+  else renderFamilyTab(main);
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.tab;
+    sessionStorage.setItem("fq_active_tab", activeTab);
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
