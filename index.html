@@ -650,7 +650,7 @@ h1, h2, h3, .title-font {
   border-top: 2px solid var(--border);
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
   z-index: 50;
 }
@@ -1022,6 +1022,96 @@ h1, h2, h3, .title-font {
   color: #4C1D95;
   border: 1px solid #DDD6FE;
 }
+
+.live-clock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-soft);
+  border-radius: 14px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+}
+.live-clock-time {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 16px;
+  color: var(--key);
+  font-variant-numeric: tabular-nums;
+}
+.tt-slot {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  padding: 12px;
+  margin-bottom: 8px;
+  transition: border-color 150ms ease;
+}
+.tt-slot.now-slot {
+  border-color: #10B981;
+  background: linear-gradient(135deg, #ECFDF5, #FFFFFF);
+}
+.tt-slot.done-slot {
+  opacity: 0.65;
+}
+.tt-time-col {
+  min-width: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 15px;
+  color: var(--key);
+  border-right: 2px dashed var(--border);
+  padding-right: 10px;
+}
+.tt-body {
+  flex: 1;
+  min-width: 0;
+}
+.tt-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+.tt-meta {
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tt-badge-now {
+  background: #10B981;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.tt-badge-lock {
+  background: #EDE9FE;
+  color: #5B21B6;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.tt-badge-self {
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
 </style>
 </head>
 <body>
@@ -1035,6 +1125,7 @@ h1, h2, h3, .title-font {
       <h1 class="brand-title">🏰 이씨네 가족 퀘스트</h1>
       <span class="dday-pill" id="nextBdayPill">생일 계산 중</span>
     </div>
+    <div class="live-clock-bar"><span id="liveDateText">오늘 날짜</span><span class="live-clock-time" id="liveTimeText">00:00:00</span></div>
     <div class="family-strip" id="familyStrip"></div>
   </header>
 
@@ -1044,6 +1135,7 @@ h1, h2, h3, .title-font {
 
 <nav class="tab-bar" aria-label="메뉴">
   <button class="tab-btn active" data-tab="quests"><span class="tab-ic">⚔️</span><span>퀘스트</span></button>
+  <button class="tab-btn" data-tab="schedule"><span class="tab-ic">📅</span><span>일정</span></button>
   <button class="tab-btn" data-tab="hiclass"><span class="tab-ic">🏫</span><span>학교소식</span></button>
   <button class="tab-btn" data-tab="shop"><span class="tab-ic">🎁</span><span>보상상점</span></button>
   <button class="tab-btn" data-tab="chat"><span class="tab-ic">💬</span><span>가족톡</span></button>
@@ -2812,6 +2904,304 @@ function renderChatTab(root) {
   setTimeout(() => { box.scrollTop = box.scrollHeight; }, 20);
 }
 
+
+// ---- Live Clock for Kids ----
+function updateLiveClock() {
+  const now = new Date();
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const dEl = document.getElementById("liveDateText");
+  const tEl = document.getElementById("liveTimeText");
+  if (dEl) {
+    dEl.textContent = "📆 " + now.getFullYear() + "년 " + (now.getMonth() + 1) + "월 " + now.getDate() + "일 (" + days[now.getDay()] + ")";
+  }
+  if (tEl) {
+    tEl.textContent = "🕒 " + now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+}
+setInterval(updateLiveClock, 1000);
+document.addEventListener("DOMContentLoaded", updateLiveClock);
+
+// ---- Family Timetable & Kid Self-Schedule ----
+const DEFAULT_SCHEDULES = [
+  { id: "sc_1", who: "woori", day: "평일", start: "08:20", end: "08:50", title: "학교 등교하기", place: "학교", locked: true },
+  { id: "sc_2", who: "eunwoo", day: "평일", start: "08:20", end: "08:50", title: "양일초 등교하기", place: "양일초 2-5", locked: true },
+  { id: "sc_3", who: "eunwoo", day: "평일", start: "12:40", end: "13:30", title: "학교 하교 & 점심 쉬기", place: "집", locked: true },
+  { id: "sc_4", who: "woori", day: "평일", start: "14:00", end: "15:00", title: "학교 마치고 간식·숙제 시간", place: "집", locked: true },
+  { id: "sc_5", who: "dad", day: "평일", start: "09:00", end: "18:00", title: "아빠 회사 일하는 시간", place: "회사", locked: true },
+  { id: "sc_6", who: "woori", day: "매일", start: "20:00", end: "20:30", title: "샤워하고 잠옷 입기", place: "집", locked: true },
+  { id: "sc_7", who: "eunwoo", day: "매일", start: "20:00", end: "20:30", title: "15분 샤워 미션 & 잠자리 준비", place: "집", locked: true }
+];
+
+let schedFilterWho = "all";
+let schedFilterDay = "today";
+
+function getSchedules() {
+  return readJson("fq_schedules_list", DEFAULT_SCHEDULES);
+}
+function isSchedDone(dateStr, scId) {
+  return cloudGet("fq_sc_done_" + dateStr + "_" + scId) === "1";
+}
+function toggleSchedDone(dateStr, scItem, ev) {
+  const cur = isSchedDone(dateStr, scItem.id);
+  cloudSet("fq_sc_done_" + dateStr + "_" + scItem.id, cur ? "0" : "1");
+  if (!cur && (scItem.who === "woori" || scItem.who === "eunwoo")) {
+    const prof = getProfile(scItem.who);
+    prof.stars += 5;
+    prof.xp += 5;
+    saveProfile(scItem.who, prof);
+    playSfx("win");
+    burstConfetti(ev.clientX, ev.clientY);
+    showToast("📅 시간표 미션 완료! +5⭐ 받았어요!");
+  } else {
+    showToast(cur ? "체크를 풀었어요." : "일정 완료 체크!");
+  }
+  render();
+}
+
+function renderScheduleTab(root) {
+  const now = new Date();
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const todayDay = days[now.getDay()];
+  const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
+  const nowHHMM = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  const today = todayStr();
+
+  const head = document.createElement("div");
+  head.className = "section-head";
+  const h2 = document.createElement("h2");
+  h2.className = "section-title";
+  h2.textContent = "📅 우리 가족 시간표 · 타임테이블";
+  const sub = document.createElement("span");
+  sub.className = "section-count";
+  sub.textContent = todayDay + "요일 · 지금 " + nowHHMM;
+  head.append(h2, sub);
+  root.appendChild(head);
+
+  // Person filter
+  const whoRow = document.createElement("div");
+  whoRow.className = "pill-row";
+  whoRow.style.marginBottom = "8px";
+  [
+    { id: "all", label: "🏡 온 가족" },
+    { id: "woori", label: "🌟 우리" },
+    { id: "eunwoo", label: "🦕 은우" },
+    { id: "mom", label: "💐 엄마" },
+    { id: "dad", label: "💼 아빠" }
+  ].forEach(f => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn " + (schedFilterWho === f.id ? "btn-primary" : "btn-soft");
+    b.textContent = f.label;
+    b.addEventListener("click", () => { schedFilterWho = f.id; render(); });
+    whoRow.appendChild(b);
+  });
+  root.appendChild(whoRow);
+
+  // Day filter
+  const dayRow = document.createElement("div");
+  dayRow.className = "pill-row";
+  dayRow.style.marginBottom = "12px";
+  [
+    { id: "today", label: "오늘(" + todayDay + ")" },
+    { id: "매일", label: "매일" },
+    { id: "평일", label: "평일" },
+    { id: "주말", label: "주말" },
+    { id: "월", label: "월" },
+    { id: "화", label: "화" },
+    { id: "수", label: "수" },
+    { id: "목", label: "목" },
+    { id: "금", label: "금" },
+    { id: "토", label: "토" },
+    { id: "일", label: "일" }
+  ].forEach(d => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "timer-preset-btn" + (schedFilterDay === d.id ? " active" : "");
+    b.textContent = d.label;
+    b.addEventListener("click", () => { schedFilterDay = d.id; render(); });
+    dayRow.appendChild(b);
+  });
+  root.appendChild(dayRow);
+
+  const allSched = getSchedules().filter(item => {
+    if (schedFilterWho !== "all" && item.who !== schedFilterWho) return false;
+    if (schedFilterDay === "today") {
+      return item.day === "매일" || item.day === todayDay || (item.day === "평일" && !isWeekend) || (item.day === "주말" && isWeekend) || item.day === today;
+    }
+    return item.day === schedFilterDay;
+  }).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
+
+  if (!allSched.length) {
+    const empty = document.createElement("div");
+    empty.className = "card muted";
+    empty.textContent = "선택한 조건의 일정이 아직 없어요. 아래에서 직접 추가해 보세요!";
+    root.appendChild(empty);
+  } else {
+    allSched.forEach(item => {
+      const m = MEMBERS.find(x => x.id === item.who) || { name: "가족" };
+      const isNow = (schedFilterDay === "today") && (nowHHMM >= item.start && nowHHMM <= (item.end || item.start));
+      const done = isSchedDone(today, item.id);
+
+      const slot = document.createElement("div");
+      slot.className = "tt-slot" + (isNow ? " now-slot" : "") + (done ? " done-slot" : "");
+
+      const tCol = document.createElement("div");
+      tCol.className = "tt-time-col";
+      tCol.innerHTML = "<span>" + item.start + "</span><span style='font-size:12px;color:var(--quiet);'>~ " + (item.end || "") + "</span>";
+
+      const body = document.createElement("div");
+      body.className = "tt-body";
+      const tt = document.createElement("div");
+      tt.className = "tt-title";
+      tt.textContent = (done ? "✅ " : "") + "[" + m.name + "] " + item.title;
+
+      const meta = document.createElement("div");
+      meta.className = "tt-meta";
+      if (isNow) {
+        const nb = document.createElement("span");
+        nb.className = "tt-badge-now";
+        nb.textContent = "🟢 지금 이 시간!";
+        meta.appendChild(nb);
+      }
+      const lb = document.createElement("span");
+      lb.className = item.locked ? "tt-badge-lock" : "tt-badge-self";
+      lb.textContent = item.locked ? "🔒 부모 고정" : "✏️ 직접 등록";
+      meta.appendChild(lb);
+
+      const pl = document.createElement("span");
+      pl.textContent = "📍 " + (item.place || "집") + " · " + item.day;
+      meta.appendChild(pl);
+      body.append(tt, meta);
+
+      const acts = document.createElement("div");
+      acts.style.display = "flex";
+      acts.style.flexDirection = "column";
+      acts.style.gap = "4px";
+      acts.style.justifyContent = "center";
+
+      const chkBtn = document.createElement("button");
+      chkBtn.type = "button";
+      chkBtn.className = "q-mini-btn" + (done ? " has-photo" : "");
+      chkBtn.textContent = done ? "완료됨" : "완료(+5⭐)";
+      chkBtn.addEventListener("click", (ev) => toggleSchedDone(today, item, ev));
+      acts.appendChild(chkBtn);
+
+      if (!item.locked || parentUnlocked) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "q-mini-btn";
+        delBtn.textContent = "삭제";
+        delBtn.addEventListener("click", () => {
+          const next = getSchedules().filter(x => x.id !== item.id);
+          writeJson("fq_schedules_list", next);
+          showToast("일정을 삭제했어요.");
+          render();
+        });
+        acts.appendChild(delBtn);
+      }
+
+      slot.append(tCol, body, acts);
+      root.appendChild(slot);
+    });
+  }
+
+  // ---- Add Schedule Form (Kids & Parents can both add!) ----
+  const addCard = document.createElement("div");
+  addCard.className = "card";
+  addCard.style.marginTop = "14px";
+  const aTitle = document.createElement("h3");
+  aTitle.className = "section-title";
+  aTitle.style.fontSize = "17px";
+  aTitle.style.marginBottom = "8px";
+  aTitle.textContent = "✏️ 새 일정 · 내 시간표 직접 추가하기";
+
+  const form = document.createElement("div");
+  form.className = "form-grid";
+
+  const row1 = document.createElement("div");
+  row1.className = "form-row";
+  const selWho = document.createElement("select");
+  selWho.className = "select";
+  MEMBERS.forEach(m => {
+    const o = document.createElement("option");
+    o.value = m.id;
+    o.textContent = m.name;
+    if (m.id === activeMember) o.selected = true;
+    selWho.appendChild(o);
+  });
+  const selDay = document.createElement("select");
+  selDay.className = "select";
+  ["매일", "평일", "주말", today, "월", "화", "수", "목", "금", "토", "일"].forEach(d => {
+    const o = document.createElement("option");
+    o.value = d;
+    o.textContent = d === today ? ("오늘(" + today + ")") : d;
+    selDay.appendChild(o);
+  });
+  row1.append(selWho, selDay);
+
+  const row2 = document.createElement("div");
+  row2.className = "form-row";
+  const inpStart = document.createElement("input");
+  inpStart.type = "time";
+  inpStart.className = "input";
+  inpStart.value = "16:00";
+  const inpEnd = document.createElement("input");
+  inpEnd.type = "time";
+  inpEnd.className = "input";
+  inpEnd.value = "17:00";
+  row2.append(inpStart, inpEnd);
+
+  const inpTitle = document.createElement("input");
+  inpTitle.className = "input";
+  inpTitle.placeholder = "무엇을 하나요? (예: 태권도 학원, 숙제하기)";
+  const inpPlace = document.createElement("input");
+  inpPlace.className = "input";
+  inpPlace.placeholder = "어디서 하나요? (예: 집, 태권도장, 학교)";
+
+  let lockChk = null;
+  if (parentUnlocked) {
+    const lbl = document.createElement("label");
+    lbl.style.fontSize = "13px";
+    lbl.style.fontWeight = "700";
+    lbl.style.display = "flex";
+    lbl.style.alignItems = "center";
+    lbl.style.gap = "6px";
+    lockChk = document.createElement("input");
+    lockChk.type = "checkbox";
+    lockChk.checked = true;
+    lbl.append(lockChk, document.createTextNode("🔒 부모 고정 일정으로 등록 (아이는 삭제 불가)"));
+    form.append(row1, row2, inpTitle, inpPlace, lbl);
+  } else {
+    form.append(row1, row2, inpTitle, inpPlace);
+  }
+
+  const addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.className = "btn btn-primary";
+  addBtn.textContent = "📅 시간표에 추가하기";
+  addBtn.addEventListener("click", () => {
+    const t = inpTitle.value.trim();
+    if (!t) { showToast("일정 내용을 적어 주세요!"); return; }
+    const list = getSchedules();
+    list.push({
+      id: "sc_" + Date.now(),
+      who: selWho.value,
+      day: selDay.value,
+      start: inpStart.value || "15:00",
+      end: inpEnd.value || "16:00",
+      title: t,
+      place: inpPlace.value.trim() || "집",
+      locked: lockChk ? lockChk.checked : false
+    });
+    writeJson("fq_schedules_list", list);
+    showToast("📅 시간표에 추가됐어요!");
+    render();
+  });
+  form.appendChild(addBtn);
+  addCard.append(aTitle, form);
+  root.appendChild(addCard);
+}
+
 function render() {
   renderHeader();
   renderHero();
@@ -2823,6 +3213,7 @@ function render() {
   const main = document.getElementById("mainContent");
   main.innerHTML = "";
   if (activeTab === "quests") renderQuestsTab(main);
+  else if (activeTab === "schedule") renderScheduleTab(main);
   else if (activeTab === "hiclass") renderHiClassTab(main);
   else if (activeTab === "shop") renderShopTab(main);
   else if (activeTab === "chat") renderChatTab(main);
