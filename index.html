@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027494";
+const APP_VERSION = "1798027725";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1553,11 +1553,36 @@ const DEFAULT_QUESTS = [
 ];
 
 const DEFAULT_REWARDS = [
-  { id: "r_1", emoji: "📺", name: "유튜브 · 게임 30분 이용권", cost: 50 },
-  { id: "r_2", emoji: "🍦", name: "편의점 간식 1개 고르기", cost: 60 },
-  { id: "r_3", emoji: "🎲", name: "아빠·엄마랑 보드게임 한 판", cost: 80 },
-  { id: "r_4", emoji: "🍕", name: "주말 저녁 메뉴 결정권", cost: 150 },
-  { id: "r_5", emoji: "🎁", name: "소원 선물 저금통 (큰 보상)", cost: 300 }
+  {
+    "id": "r_1",
+    "emoji": "📺",
+    "name": "유튜브 · 게임 30분 이용권",
+    "cost": 120
+  },
+  {
+    "id": "r_2",
+    "emoji": "🍦",
+    "name": "편의점 간식 1개 고르기",
+    "cost": 150
+  },
+  {
+    "id": "r_3",
+    "emoji": "🎲",
+    "name": "아빠·엄마랑 보드게임 한 판",
+    "cost": 180
+  },
+  {
+    "id": "r_4",
+    "emoji": "🍕",
+    "name": "주말 저녁 메뉴 결정권",
+    "cost": 250
+  },
+  {
+    "id": "r_5",
+    "emoji": "🎁",
+    "name": "소원 선물 저금통 (큰 보상)",
+    "cost": 400
+  }
 ];
 
 const DEFAULT_HICLASS = [
@@ -2739,6 +2764,33 @@ function renderShopTab(root) {
   head.append(h2, bal);
   root.appendChild(head);
 
+  // ---- Weekly 15-Quest Requirement Gate ----
+  const WEEKLY_GOAL = 15;
+  let weeklyDone = 0;
+  const _nowS = new Date();
+  const _allQ = getQuests().filter(q => q.kid === kidId || q.who === kidId || q.who === "both");
+  for (let i = 0; i < 7; i++) {
+    const _d = new Date(_nowS.getTime() - i * 86400000);
+    const _ds = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
+    _allQ.forEach(q => {
+      const st = getQuestStatus(_ds, q.id);
+      if (st === "approved" || st === "pending") weeklyDone++;
+    });
+  }
+  const weeklyUnlocked = (weeklyDone >= WEEKLY_GOAL);
+  const wGate = document.createElement("div");
+  wGate.className = "parent-card";
+  wGate.style.marginBottom = "10px";
+  wGate.style.border = weeklyUnlocked ? "2px solid #10B981" : "2px solid #F59E0B";
+  wGate.style.background = weeklyUnlocked ? "#ECFDF5" : "#FFFBEB";
+  const pct = Math.min(100, Math.round((weeklyDone / WEEKLY_GOAL) * 100));
+  wGate.innerHTML = "<div style='font-weight:900;font-size:14px;color:#111827;'>" +
+    (weeklyUnlocked ? "🎉 이번 주 성실 조건 달성! 보상 교환이 열렸어요!" : ("🔒 일주일 보상 조건: 최근 7일 " + weeklyDone + " / " + WEEKLY_GOAL + "회 완료")) +
+    "</div><div style='font-size:12px;color:#4B5563;margin-top:3px;'>" +
+    (weeklyUnlocked ? "일주일 동안 열심히 모은 별코인으로 원하는 보상을 골라 보세요." : ("일주일 동안 꾸준히 퀘스트 " + (WEEKLY_GOAL - weeklyDone) + "번 더 완료해야 상점이 열려요!")) +
+    "</div><div style='height:8px;background:#E5E7EB;border-radius:999px;margin-top:7px;overflow:hidden;'><div style='height:100%;width:" + pct + "%;background:" + (weeklyUnlocked ? "#10B981" : "#F59E0B") + ";'></div></div>";
+  root.appendChild(wGate);
+
   // ---- Lucky Gacha Box (20 Stars) ----
   const lucky = document.createElement("div");
   lucky.className = "lucky-card";
@@ -2909,7 +2961,7 @@ function renderShopTab(root) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "reward-btn";
-    btn.disabled = prof.stars < r.cost;
+    btn.disabled = (!weeklyUnlocked || prof.stars < r.cost);
     btn.textContent = prof.stars >= r.cost ? ("⭐ " + r.cost + " 교환하기") : ("⭐ " + r.cost + " 필요");
     btn.addEventListener("click", (ev) => {
       if (prof.stars < r.cost) return;
