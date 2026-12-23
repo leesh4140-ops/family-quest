@@ -1324,7 +1324,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798025354";
+const APP_VERSION = "1798025468";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1808,31 +1808,76 @@ function burstConfetti(x, y) {
   }
 }
 
-function calcNextBday() {
+const SPECIAL_SOLAR_EVENTS = [
+  { name: "할머니 생신 (음 11.18)", icon: "🎂", dates: ["2026-12-26", "2027-12-15", "2029-01-02"] },
+  { name: "외할아버지 생신 (음 1.25)", icon: "🎂", dates: ["2026-03-13", "2027-03-03", "2028-02-20"] },
+  { name: "외할머니 생신 (음 3.5)", icon: "🎂", dates: ["2026-04-21", "2027-04-11", "2028-03-30"] },
+  { name: "할아버지 생신 (음 8.26)", icon: "🎂", dates: ["2026-10-06", "2027-09-26", "2028-10-14"] },
+  { name: "어버이날", icon: "💐", fixed: "05-08" }
+];
+
+function getUpcomingEvents() {
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let best = null;
+  const list = [];
   for (const m of MEMBERS) {
     const parts = m.bday.split("-").map(Number);
     let next = new Date(now.getFullYear(), parts[1] - 1, parts[2]);
-    if (next < todayMidnight) {
-      next = new Date(now.getFullYear() + 1, parts[1] - 1, parts[2]);
-    }
+    if (next < todayMidnight) next = new Date(now.getFullYear() + 1, parts[1] - 1, parts[2]);
     const diff = Math.round((next - todayMidnight) / 86400000);
-    if (!best || diff < best.diff) {
-      best = { name: m.name, diff };
+    const ds = next.getFullYear() + "-" + String(next.getMonth() + 1).padStart(2, "0") + "-" + String(next.getDate()).padStart(2, "0");
+    list.push({ name: m.name + " 생일", icon: "🎂", diff, dateStr: ds });
+  }
+  for (const ev of SPECIAL_SOLAR_EVENTS) {
+    let bestD = null;
+    if (ev.fixed) {
+      const parts = ev.fixed.split("-").map(Number);
+      let next = new Date(now.getFullYear(), parts[0] - 1, parts[1]);
+      if (next < todayMidnight) next = new Date(now.getFullYear() + 1, parts[0] - 1, parts[1]);
+      bestD = next;
+    } else if (ev.dates) {
+      for (const s of ev.dates) {
+        const parts = s.split("-").map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        if (dt >= todayMidnight && (!bestD || dt < bestD)) bestD = dt;
+      }
+    }
+    if (bestD) {
+      const diff = Math.round((bestD - todayMidnight) / 86400000);
+      const ds = bestD.getFullYear() + "-" + String(bestD.getMonth() + 1).padStart(2, "0") + "-" + String(bestD.getDate()).padStart(2, "0");
+      list.push({ name: ev.name, icon: ev.icon || "🎉", diff, dateStr: ds });
     }
   }
-  return best;
+  list.sort((a, b) => a.diff - b.diff);
+  return list;
+}
+
+function calcNextBday() {
+  return getUpcomingEvents()[0];
+}
+
+function checkSpecialEventAlarms() {
+  if (!alarmEnabled) return;
+  const today = todayStr();
+  getUpcomingEvents().forEach(ev => {
+    if (ev.diff === 7 || ev.diff === 3 || ev.diff === 1 || ev.diff === 0) {
+      const k = "ev_" + today + "_" + ev.name;
+      if (!alarmNotified[k]) {
+        alarmNotified[k] = true;
+        const msg = ev.diff === 0 ? ("🎉 오늘 " + ev.name + "이에요! 다 같이 축하해요!") : (ev.name + "이(가) " + ev.diff + "일 남았어요 (" + ev.dateStr + ")");
+        fireAlarm(ev.icon + " " + ev.name + (ev.diff === 0 ? " 당일!" : " D-" + ev.diff), msg);
+      }
+    }
+  });
 }
 
 function renderHeader() {
   const nextB = calcNextBday();
   const pill = document.getElementById("nextBdayPill");
   if (nextB.diff === 0) {
-    pill.textContent = "🎂 오늘 " + nextB.name + " 생일!";
+    pill.textContent = nextB.icon + " 오늘 " + nextB.name + "!";
   } else {
-    pill.textContent = "🎂 " + nextB.name + " 생일 D-" + nextB.diff;
+    pill.textContent = nextB.icon + " " + nextB.name + " D-" + nextB.diff;
   }
 
   const strip = document.getElementById("familyStrip");
@@ -2920,6 +2965,31 @@ function renderFamilyTab(root) {
   gpCard.appendChild(noteForm);
   leftCol.appendChild(gpCard);
 
+  const evCard = document.createElement("div");
+  evCard.className = "parent-card";
+  evCard.style.marginTop = "14px";
+  const evH = document.createElement("h3");
+  evH.style.margin = "0 0 8px";
+  evH.style.fontSize = "15px";
+  evH.textContent = "🎂 다가오는 가족 생신·기념일 (음력 자동 변환)";
+  evCard.appendChild(evH);
+  getUpcomingEvents().forEach(ev => {
+    const r = document.createElement("div");
+    r.className = "claim-item";
+    r.style.padding = "7px 10px";
+    r.style.marginBottom = "5px";
+    const l = document.createElement("span");
+    l.style.fontWeight = "700";
+    l.textContent = ev.icon + " " + ev.name;
+    const rt = document.createElement("span");
+    rt.className = "muted";
+    rt.textContent = ev.dateStr + " (" + (ev.diff === 0 ? "오늘!" : "D-" + ev.diff) + ")";
+    r.append(l, rt);
+    evCard.appendChild(r);
+  });
+  leftCol.appendChild(evCard);
+
+
   // Family Birthdays
   const bCard = document.createElement("div");
   bCard.className = "card";
@@ -3527,6 +3597,7 @@ async function enableNotifications() {
 }
 
 function checkScheduleAlarms() {
+  checkSpecialEventAlarms();
   if (!alarmEnabled) return;
   const now = new Date();
   const days = ["일", "월", "화", "수", "목", "금", "토"];
