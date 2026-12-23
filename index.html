@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032181";
+const APP_VERSION = "1798032617";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3404,6 +3404,79 @@ function renderReportTab(root) {
   addRow.append(pSubj, pDet, pBtn);
   progCard.appendChild(addRow);
   root.appendChild(progCard);
+
+  // 3-2. 🥛 밀크T 오늘의 학습 크로스체크 (엄마·아빠 전용)
+  if ((deviceRole === "mom" || deviceRole === "dad") && cid === "eunwoo") {
+    const mt = readJson("fq_milkt_eunwoo", null);
+    if (mt && Array.isArray(mt.items)) {
+      const mtCard = document.createElement("div");
+      mtCard.className = "parent-card";
+      mtCard.style.marginBottom = "10px";
+      mtCard.style.border = "2px solid #93C5FD";
+      mtCard.style.background = "#F0F9FF";
+
+      const mth = document.createElement("div");
+      mth.style.display = "flex";
+      mth.style.justifyContent = "space-between";
+      mth.style.alignItems = "center";
+      mth.style.marginBottom = "6px";
+      mth.innerHTML = "<span style='font-weight:900;font-size:14px;color:#1E3A8A;'>🥛 밀크T 오늘의 학습 크로스체크 (부모 전용)</span><span style='font-size:11px;color:#64748B;'>" + (mt.date || "") + "</span>";
+      mtCard.appendChild(mth);
+
+      const qSt = getQuestStatus(todayStr(), "q_ew_milkt");
+      const qDone = (qSt === "pending" || qSt === "approved");
+      const crossMsg = document.createElement("div");
+      crossMsg.style.fontSize = "12px";
+      crossMsg.style.fontWeight = "800";
+      crossMsg.style.padding = "7px 10px";
+      crossMsg.style.borderRadius = "8px";
+      crossMsg.style.marginBottom = "8px";
+      if (qDone && mt.done < mt.total) {
+        crossMsg.style.background = "#FEE2E2";
+        crossMsg.style.color = "#B91C1C";
+        crossMsg.textContent = "⚠️ 퀘스트는 완료 눌렸지만 밀크T 실제 완료는 " + mt.done + "/" + mt.total + "개예요! (" + (mt.total - mt.done) + "개 남음)";
+      } else if (mt.done >= mt.total && mt.total > 0) {
+        crossMsg.style.background = "#DCFCE7";
+        crossMsg.style.color = "#166534";
+        crossMsg.textContent = "✅ 밀크T 오늘의 학습 " + mt.done + "/" + mt.total + " (100%) 모두 완료! · " + (mt.attendance || "");
+      } else {
+        crossMsg.style.background = "#EFF6FF";
+        crossMsg.style.color = "#1D4ED8";
+        crossMsg.textContent = "📊 진행률 " + mt.done + "/" + mt.total + " (" + (mt.pct || 0) + "%) · " + (mt.attendance || "") + " · 오답노트 " + (mt.wrongNote || "0 / 0");
+      }
+      mtCard.appendChild(crossMsg);
+
+      mt.items.forEach(it => {
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.justifyContent = "space-between";
+        row.style.alignItems = "center";
+        row.style.padding = "5px 0";
+        row.style.borderBottom = "1px dashed #DBEAFE";
+        row.style.fontSize = "12px";
+        const left = document.createElement("span");
+        left.innerHTML = "<b>[" + it.subj + "]</b> " + it.title + (it.cat ? " <span style='color:#64748B;font-size:11px;'>(" + it.cat + ")</span>" : "");
+        const badge = document.createElement("span");
+        badge.style.fontWeight = "800";
+        badge.style.padding = "2px 8px";
+        badge.style.borderRadius = "999px";
+        badge.style.fontSize = "11px";
+        badge.style.whiteSpace = "nowrap";
+        if (it.status === "학습완료") {
+          badge.style.background = "#DCFCE7";
+          badge.style.color = "#15803D";
+          badge.textContent = "✅ 완료" + (it.time ? " " + it.time : "");
+        } else {
+          badge.style.background = "#FEE2E2";
+          badge.style.color = "#B91C1C";
+          badge.textContent = "⬜ 학습전";
+        }
+        row.append(left, badge);
+        mtCard.appendChild(row);
+      });
+      root.appendChild(mtCard);
+    }
+  }
 
   // 4. 💡 전문가 핵심 솔루션 (구조화된 3줄 카드)
   const coachCard = document.createElement("div");
