@@ -1183,6 +1183,28 @@ body.font-xl { zoom: 1.32; }
 body.font-lg .switch-acct-btn, body.font-xl .switch-acct-btn { font-weight: 800; }
 
 * { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+:root { color-scheme: light only; }
+html, body { background: #FFF9EF !important; color: #1F2937 !important; }
+.guild-header { padding: 12px 12px 10px !important; }
+.brand-title { font-size: 16px !important; white-space: nowrap; }
+.dday-pill { font-size: 11px !important; padding: 4px 8px !important; white-space: nowrap; }
+.switch-acct-btn { font-size: 11px !important; padding: 4px 8px !important; white-space: nowrap; }
+.live-clock-bar { padding: 6px 10px !important; margin: 6px 0 !important; font-size: 12px !important; }
+.family-strip { gap: 6px !important; }
+.member-chip { padding: 6px 4px !important; }
+.member-chip img { width: 38px !important; height: 38px !important; }
+.hero-card { padding: 10px 12px !important; margin-bottom: 10px !important; }
+.unlock-box, .unlock-box * { color: #1F2937 !important; }
+.unlock-box { background: #FFF3E0 !important; border: 1.5px solid #FFB74D !important; padding: 10px 12px !important; }
+.tt-row { background: #FFFFFF !important; border: 1.5px solid #E5D4B3 !important; color: #1F2937 !important; border-radius: 12px !important; padding: 8px 10px !important; margin-bottom: 6px !important; }
+.tt-row.has-item { background: #FFFDF7 !important; border: 2px solid #FF8A3D !important; box-shadow: 0 2px 6px rgba(255,138,61,0.12); }
+.tt-row.is-now { background: #FFF5E6 !important; border: 2px solid #EF4444 !important; }
+.tt-time { color: #111827 !important; font-weight: 900 !important; font-size: 13px !important; min-width: 48px !important; }
+.tt-item-card { background: #FFF2E2 !important; border: 1.5px solid #FFB37B !important; color: #1F2937 !important; border-radius: 10px !important; padding: 8px 10px !important; margin-bottom: 4px !important; }
+.tt-item-card.locked { background: #EEF6FF !important; border-color: #93C5FD !important; }
+.tt-item-title { color: #111827 !important; font-weight: 800 !important; font-size: 14px !important; }
+.tt-item-meta { color: #4B5563 !important; font-size: 12px !important; font-weight: 600 !important; }
 </style>
 </head>
 <body>
@@ -1193,7 +1215,7 @@ body.font-lg .switch-acct-btn, body.font-xl .switch-acct-btn { font-weight: 800;
   </div>
   <header class="guild-header">
     <div class="header-top">
-      <h1 class="brand-title">🧡 은우리 · 가족 퀘스트</h1>
+      <h1 class="brand-title">🧡 은우리</h1>
       <div style="display:flex;align-items:center;gap:6px;"><span class="dday-pill" id="nextBdayPill">생일 계산 중</span><button type="button" class="switch-acct-btn" id="fontScaleBtn">🔍 글씨</button><button type="button" class="switch-acct-btn" id="switchAcctBtn">🔄 계정</button></div>
     </div>
     <div class="live-clock-bar"><span id="liveDateText">오늘 날짜</span><span class="live-clock-time" id="liveTimeText">00:00:00</span></div>
@@ -1324,7 +1346,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798025694";
+const APP_VERSION = "1798025742";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
