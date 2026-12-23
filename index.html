@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798034871";
+const APP_VERSION = "1798034898";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3237,18 +3237,18 @@ function renderShopTab(root) {
 
 
 const VOCAB_EUNWOO = [
-  ["apple","사과"],["banana","바나나"],["school","학교"],["pencil","연필"],["friend","친구"],
-  ["happy","행복한"],["morning","아침"],["family","가족"],["rabbit","토끼"],["monkey","원숭이"],
-  ["tiger","호랑이"],["water","물"],["bread","빵"],["book","책"],["desk","책상"],
-  ["chair","의자"],["flower","꽃"],["cloud","구름"],["rain","비"],["snow","눈"],
-  ["dog","강아지"],["cat","고양이"],["bird","새"],["fish","물고기"],["star","별"]
+  ["cat","고양이"],["dog","강아지"],["pig","돼지"],["cow","소"],["duck","오리"],
+  ["ant","개미"],["bee","벌"],["sun","해"],["moon","달"],["star","별"],
+  ["red","빨강"],["blue","파랑"],["bus","버스"],["car","자동차"],["bag","가방"],
+  ["box","상자"],["cup","컵"],["hat","모자"],["bed","침대"],["egg","달걀"],
+  ["milk","우유"],["mom","엄마"],["dad","아빠"],["ball","공"],["book","책"]
 ];
 const VOCAB_WOORI = [
-  ["library","도서관"],["science","과학"],["weather","날씨"],["breakfast","아침식사"],["favorite","가장 좋아하는"],
-  ["hospital","병원"],["practice","연습하다"],["mountain","산"],["tomorrow","내일"],["believe","믿다"],
-  ["remember","기억하다"],["important","중요한"],["different","다른"],["exciting","신나는"],["healthy","건강한"],
-  ["holiday","휴일"],["question","질문"],["answer","정답"],["kitchen","부엌"],["airport","공항"],
-  ["museum","박물관"],["concert","콘서트"],["present","선물"],["promise","약속"],["uniform","교복·유니폼"]
+  ["apple","사과"],["banana","바나나"],["grape","포도"],["bread","빵"],["water","물"],
+  ["happy","행복한"],["sad","슬픈"],["big","큰"],["small","작은"],["hot","뜨거운"],
+  ["cold","차가운"],["run","달리다"],["jump","점프하다"],["swim","수영하다"],["sing","노래하다"],
+  ["hand","손"],["foot","발"],["eye","눈"],["ear","귀"],["nose","코"],
+  ["tree","나무"],["flower","꽃"],["rain","비"],["snow","눈"],["friend","친구"]
 ];
 
 function speakEnglish(word) {
