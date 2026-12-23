@@ -1195,7 +1195,7 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
 .tt-time-col { min-width: 54px !important; font-weight: 800 !important; color: #1F2937 !important; font-size: 13px !important; }
 
 .tab-bar { display: flex !important; justify-content: space-between !important; gap: 1px; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important; }
-.tab-btn { flex: 1 1 0 !important; min-width: 0 !important; padding: 6px 1px !important; font-size: 10px !important; letter-spacing: -0.4px; white-space: nowrap; }
+.tab-btn { flex: 1 1 0 !important; min-width: 0 !important; padding: 6px 1px !important; font-size: 9px !important; letter-spacing: -0.6px; white-space: nowrap; }
 
 @keyframes urgentAlertPulse {
   0%, 100% {
@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798034909";
+const APP_VERSION = "1798035008";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5884,12 +5884,14 @@ function render() {
   renderHero();
 
   if (isKidLockedMode() && (activeTab === "report" || activeTab === "daily_report")) activeTab = "quests";
-  if (!isKidLockedMode() && (activeTab === "shop" || activeTab === "game")) activeTab = "quests";
+  if (!isKidLockedMode() && activeTab === "shop") activeTab = "quests";
   document.querySelectorAll(".tab-btn").forEach(btn => {
     if (btn.dataset.tab === "report" || btn.dataset.tab === "daily_report") {
       btn.style.display = isKidLockedMode() ? "none" : "flex";
-    } else if (btn.dataset.tab === "shop" || btn.dataset.tab === "game") {
+    } else if (btn.dataset.tab === "shop") {
       btn.style.display = isKidLockedMode() ? "flex" : "none";
+    } else if (btn.dataset.tab === "game") {
+      btn.style.display = "flex";
     }
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
   });
