@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798033005";
+const APP_VERSION = "1798033340";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3227,6 +3227,176 @@ function renderShopTab(root) {
 }
 
 
+
+function renderDailyReportView(root, cid) {
+  if (!window._dailyReportDate) window._dailyReportDate = todayStr();
+  const selDate = window._dailyReportDate;
+  const isToday = (selDate === todayStr());
+
+  // Date Picker Bar
+  const dateBar = document.createElement("div");
+  dateBar.className = "parent-card";
+  dateBar.style.marginBottom = "10px";
+  dateBar.style.display = "flex";
+  dateBar.style.alignItems = "center";
+  dateBar.style.justifyContent = "space-between";
+  dateBar.style.gap = "6px";
+
+  const shiftDate = (days) => {
+    const d = new Date(selDate + "T00:00:00");
+    d.setDate(d.getDate() + days);
+    window._dailyReportDate = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    render();
+  };
+
+  const prevB = document.createElement("button");
+  prevB.type = "button"; prevB.className = "btn btn-soft"; prevB.style.padding = "6px 10px"; prevB.textContent = "◀";
+  prevB.addEventListener("click", () => shiftDate(-1));
+
+  const dateInp = document.createElement("input");
+  dateInp.type = "date";
+  dateInp.className = "text-input";
+  dateInp.style.flex = "1";
+  dateInp.style.textAlign = "center";
+  dateInp.style.fontWeight = "800";
+  dateInp.value = selDate;
+  dateInp.addEventListener("change", (e) => {
+    if (e.target.value) { window._dailyReportDate = e.target.value; render(); }
+  });
+
+  const nextB = document.createElement("button");
+  nextB.type = "button"; nextB.className = "btn btn-soft"; nextB.style.padding = "6px 10px"; nextB.textContent = "▶";
+  nextB.addEventListener("click", () => shiftDate(1));
+
+  const todayB = document.createElement("button");
+  todayB.type = "button"; todayB.className = "btn " + (isToday ? "btn-primary" : "btn-soft");
+  todayB.style.padding = "6px 10px"; todayB.textContent = "오늘";
+  todayB.addEventListener("click", () => { window._dailyReportDate = todayStr(); render(); });
+
+  dateBar.append(prevB, dateInp, nextB, todayB);
+  root.appendChild(dateBar);
+
+  // Day's quests
+  const quests = getQuests().filter(q => q.who === cid || q.who === "both");
+  const doneQs = [], todoQs = [];
+  quests.forEach(q => {
+    const st = getQuestStatus(selDate, q.id);
+    if (st === "approved" || st === "pending") doneQs.push({ q, st });
+    else todoQs.push(q);
+  });
+
+  // Day's screentime
+  const hist = readJson("fq_screentime_history_" + cid, {});
+  let daySt = hist[selDate] || null;
+  if (!daySt && isToday) {
+    daySt = readJson("fq_screentime_" + cid, null);
+  }
+  const dayPhoneMin = daySt ? (Number(daySt.totalMin) || 0) : null;
+  const dayApps = (daySt && Array.isArray(daySt.apps)) ? daySt.apps : [];
+
+  // 3 KPI tiles for selDate
+  const kpiGrid = document.createElement("div");
+  kpiGrid.style.display = "grid";
+  kpiGrid.style.gridTemplateColumns = "1fr 1fr 1fr";
+  kpiGrid.style.gap = "8px";
+  kpiGrid.style.marginBottom = "10px";
+  [
+    { label: "✅ 이날 퀘스트", val: doneQs.length + "/" + quests.length + "개", bg: "#FFF7ED", bd: "#FDBA74" },
+    { label: "📚 공부·독서", val: doneQs.filter(x => x.q.cat === "공부" || x.q.cat === "독서").length + "개", bg: "#ECFDF5", bd: "#6EE7B7" },
+    { label: "📱 이날 폰", val: dayPhoneMin !== null ? (dayPhoneMin + "분") : "기록없음", bg: (dayPhoneMin > 120 ? "#FEF2F2" : "#EFF6FF"), bd: (dayPhoneMin > 120 ? "#F87171" : "#93C5FD") }
+  ].forEach(k => {
+    const box = document.createElement("div");
+    box.style.background = k.bg; box.style.border = "1.5px solid " + k.bd;
+    box.style.borderRadius = "12px"; box.style.padding = "10px 6px"; box.style.textAlign = "center";
+    box.innerHTML = "<div style='font-size:11px;font-weight:700;color:#4B5563;'>" + k.label + "</div><div style='font-size:17px;font-weight:900;color:#111827;margin-top:2px;'>" + k.val + "</div>";
+    kpiGrid.appendChild(box);
+  });
+  root.appendChild(kpiGrid);
+
+  if (dayPhoneMin !== null && dayPhoneMin > 120) {
+    const warn = document.createElement("div");
+    warn.style.background = "#FEF2F2"; warn.style.border = "2px solid #EF4444"; warn.style.borderRadius = "12px";
+    warn.style.padding = "9px 12px"; warn.style.marginBottom = "10px"; warn.style.color = "#B91C1C";
+    warn.style.fontWeight = "800"; warn.style.fontSize = "12.5px";
+    warn.textContent = "🚨 이날 스마트폰 사용 " + dayPhoneMin + "분 (2시간 초과 경고!)";
+    root.appendChild(warn);
+  }
+
+  // Day's Quest Log Card
+  const qCard = document.createElement("div");
+  qCard.className = "parent-card";
+  qCard.style.marginBottom = "10px";
+  const qh = document.createElement("div");
+  qh.style.fontWeight = "800"; qh.style.fontSize = "13.5px"; qh.style.marginBottom = "6px";
+  qh.textContent = "⚔️ " + selDate + " 퀘스트 기록";
+  qCard.appendChild(qh);
+  if (!doneQs.length) {
+    const em = document.createElement("div");
+    em.className = "muted"; em.style.fontSize = "12px";
+    em.textContent = "이 날짜에는 완료한 퀘스트 기록이 없어요.";
+    qCard.appendChild(em);
+  } else {
+    doneQs.forEach(x => {
+      const r = document.createElement("div");
+      r.style.display = "flex"; r.style.justifyContent = "space-between"; r.style.fontSize = "12.5px";
+      r.style.padding = "4px 0"; r.style.borderBottom = "1px dashed #F3E8D2";
+      r.innerHTML = "<span>✅ " + x.q.title + "</span><span style='font-weight:800;color:#15803D;'>+" + x.q.stars + "⭐" + (x.st === "pending" ? " (대기)" : "") + "</span>";
+      qCard.appendChild(r);
+    });
+  }
+  root.appendChild(qCard);
+
+  // Day's Phone App Usage Card
+  const aCard = document.createElement("div");
+  aCard.className = "parent-card";
+  aCard.style.marginBottom = "10px";
+  const ah = document.createElement("div");
+  ah.style.fontWeight = "800"; ah.style.fontSize = "13.5px"; ah.style.marginBottom = "6px";
+  ah.textContent = "📱 " + selDate + " 앱별 사용 내역";
+  aCard.appendChild(ah);
+  if (!dayApps.length) {
+    const em = document.createElement("div");
+    em.className = "muted"; em.style.fontSize = "12px";
+    em.textContent = "이 날짜의 앱 사용 기록이 없어요.";
+    aCard.appendChild(em);
+  } else {
+    const chipRow = document.createElement("div");
+    chipRow.style.display = "flex"; chipRow.style.flexWrap = "wrap"; chipRow.style.gap = "6px";
+    dayApps.forEach(ap => {
+      const chip = document.createElement("span");
+      chip.style.background = "#F3F4F6"; chip.style.borderRadius = "999px";
+      chip.style.padding = "4px 10px"; chip.style.fontSize = "12px"; chip.style.fontWeight = "700";
+      chip.textContent = (ap.icon || "📱") + " " + ap.name + " " + ap.time;
+      chipRow.appendChild(chip);
+    });
+    aCard.appendChild(chipRow);
+  }
+  root.appendChild(aCard);
+
+  // MilkT Cross-check (if today & Eunwoo)
+  if (isToday && cid === "eunwoo") {
+    const mt = readJson("fq_milkt_eunwoo", null);
+    if (mt && Array.isArray(mt.items)) {
+      const mtCard = document.createElement("div");
+      mtCard.className = "parent-card";
+      mtCard.style.marginBottom = "10px";
+      mtCard.style.border = "2px solid #93C5FD";
+      mtCard.style.background = "#F0F9FF";
+      const mth = document.createElement("div");
+      mth.style.fontWeight = "900"; mth.style.fontSize = "13.5px"; mth.style.color = "#1E3A8A"; mth.style.marginBottom = "6px";
+      mth.textContent = "🥛 밀크T 오늘의 학습 (" + (mt.done || 0) + "/" + (mt.total || 0) + " 완료 · " + (mt.attendance || "") + ")";
+      mtCard.appendChild(mth);
+      mt.items.forEach(it => {
+        const r = document.createElement("div");
+        r.style.display = "flex"; r.style.justifyContent = "space-between"; r.style.fontSize = "12px"; r.style.padding = "4px 0";
+        r.innerHTML = "<span><b>[" + it.subj + "]</b> " + it.title + "</span><span style='font-weight:800;color:" + (it.status === "학습완료" ? "#15803D" : "#B91C1C") + ";'>" + (it.status === "학습완료" ? "✅ 완료" : "⬜ 학습전") + "</span>";
+        mtCard.appendChild(r);
+      });
+      root.appendChild(mtCard);
+    }
+  }
+}
+
 function renderReportTab(root, fixedMode) {
   if (fixedMode === "daily") window._repPeriod = "daily";
   else if (window._repPeriod === "daily") window._repPeriod = "weekly";
@@ -3234,7 +3404,7 @@ function renderReportTab(root, fixedMode) {
   head.className = "section-head";
   const h2 = document.createElement("h2");
   h2.className = "section-title";
-  h2.textContent = "📊 주간 리포트";
+  h2.textContent = fixedMode === "daily" ? "📋 일간 리포트" : "📊 주간 리포트 (월~일)";
   head.appendChild(h2);
   root.appendChild(head);
 
@@ -3267,7 +3437,78 @@ function renderReportTab(root, fixedMode) {
   root.appendChild(swRow);
 
   const cid = window._reportChild;
+  if (fixedMode === "daily") {
+    renderDailyReportView(root, cid);
+    return;
+  }
   const isWoori = (cid === "woori");
+
+  // Weekly Mon~Sun Navigation & 7-Day Breakdown
+  if (typeof window._repWeekOffset !== "number") window._repWeekOffset = 0;
+  const baseD = new Date();
+  const dow = (baseD.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const monD = new Date(baseD.getFullYear(), baseD.getMonth(), baseD.getDate() - dow + window._repWeekOffset * 7);
+  const sunD = new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + 6);
+  const fmtMD = (d) => (d.getMonth() + 1) + "." + d.getDate();
+  const fmtISO = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+  const wkBar = document.createElement("div");
+  wkBar.className = "parent-card";
+  wkBar.style.marginBottom = "10px";
+  wkBar.style.display = "flex";
+  wkBar.style.alignItems = "center";
+  wkBar.style.justifyContent = "space-between";
+  const wPrev = document.createElement("button");
+  wPrev.type = "button"; wPrev.className = "btn btn-soft"; wPrev.style.padding = "5px 10px"; wPrev.textContent = "◀ 지난주";
+  wPrev.addEventListener("click", () => { window._repWeekOffset -= 1; render(); });
+  const wLbl = document.createElement("span");
+  wLbl.style.fontWeight = "900"; wLbl.style.fontSize = "13px";
+  wLbl.textContent = fmtMD(monD) + "(월) ~ " + fmtMD(sunD) + "(일)";
+  const wNext = document.createElement("button");
+  wNext.type = "button"; wNext.className = "btn btn-soft"; wNext.style.padding = "5px 10px"; wNext.textContent = "다음주 ▶";
+  wNext.addEventListener("click", () => { window._repWeekOffset += 1; render(); });
+  wkBar.append(wPrev, wLbl, wNext);
+  root.appendChild(wkBar);
+
+  const dayNamesW = ["월", "화", "수", "목", "금", "토", "일"];
+  const wkHist = readJson("fq_screentime_history_" + cid, {});
+  const wkQuests = getQuests().filter(q => q.who === cid || q.who === "both");
+  const wkListCard = document.createElement("div");
+  wkListCard.className = "parent-card";
+  wkListCard.style.marginBottom = "10px";
+  const wlh = document.createElement("div");
+  wlh.style.fontWeight = "800"; wlh.style.fontSize = "13.5px"; wlh.style.marginBottom = "6px";
+  wlh.textContent = "🗓️ 월~일 일간 요약 (누르면 그날 일간리포트로 이동)";
+  wkListCard.appendChild(wlh);
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + i);
+    const ds = fmtISO(d);
+    let qDoneDay = 0;
+    wkQuests.forEach(q => {
+      const st = getQuestStatus(ds, q.id);
+      if (st === "approved" || st === "pending") qDoneDay++;
+    });
+    let pMin = wkHist[ds] ? (Number(wkHist[ds].totalMin) || 0) : null;
+    if (pMin === null && ds === todayStr()) {
+      const curSt = readJson("fq_screentime_" + cid, null);
+      if (curSt) pMin = Number(curSt.totalMin) || 0;
+    }
+    const row = document.createElement("div");
+    row.style.display = "flex"; row.style.justifyContent = "space-between"; row.style.alignItems = "center";
+    row.style.padding = "6px 4px"; row.style.borderBottom = "1px dashed #E5E7EB"; row.style.cursor = "pointer";
+    row.style.fontSize = "12.5px";
+    if (ds === todayStr()) { row.style.background = "#FFFBEB"; row.style.borderRadius = "8px"; }
+    row.innerHTML = "<span style='font-weight:800;'>" + dayNamesW[i] + " (" + fmtMD(d) + ")</span>" +
+      "<span>퀘스트 <b>" + qDoneDay + "건</b> · 폰 <b style='color:" + (pMin > 120 ? "#DC2626" : "#1D4ED8") + ";'>" + (pMin !== null ? (pMin + "분" + (pMin > 120 ? " 🚨" : "")) : "-") + "</b></span>";
+    row.addEventListener("click", () => {
+      window._dailyReportDate = ds;
+      activeTab = "daily_report";
+      render();
+    });
+    wkListCard.appendChild(row);
+  }
+  root.appendChild(wkListCard);
 
   const quests = getQuests();
   let done7 = 0, study7 = 0;
