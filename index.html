@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798026510";
+const APP_VERSION = "1798026531";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1360,6 +1360,12 @@ async function checkAppUpdate() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") checkAppUpdate();
+
+if (deviceRole && !sessionStorage.getItem("fq_visit_logged")) {
+  sessionStorage.setItem("fq_visit_logged", "1");
+  setTimeout(() => { try { recordLoginLog(deviceRole, "앱 접속"); } catch (e) {} }, 1200);
+}
+
 });
 setInterval(checkAppUpdate, 60000);
 if ("serviceWorker" in navigator) {
@@ -3538,7 +3544,26 @@ function renderFamilyTab(root) {
     const lh = document.createElement("h3");
     lh.style.margin = "0 0 8px";
     lh.style.fontSize = "15px";
-    lh.textContent = "👀 계정 로그인 기록 (누가 언제 들어왔는지)";
+    lh.textContent = "👀 아빠 전용 · 가족별 최근 접속일 & 로그인 기록";
+    const latestMap = {};
+    getLoginLogs().forEach(lg => { if (!latestMap[lg.name]) latestMap[lg.name] = lg; });
+    const latestKeys = Object.keys(latestMap);
+    if (latestKeys.length) {
+      const sumL = document.createElement("div");
+      sumL.style.background = "#FFFDF6";
+      sumL.style.border = "1px solid #E5D4B3";
+      sumL.style.borderRadius = "10px";
+      sumL.style.padding = "8px 10px";
+      sumL.style.marginBottom = "8px";
+      sumL.style.fontSize = "12px";
+      sumL.style.lineHeight = "1.6";
+      latestKeys.forEach(nm => {
+        const d = document.createElement("div");
+        d.textContent = "• " + nm + " 최근 접속: " + latestMap[nm].time + " (" + latestMap[nm].device + ")";
+        sumL.appendChild(d);
+      });
+      logCard.appendChild(sumL);
+    }
     logCard.appendChild(lh);
     const logs = getLoginLogs();
     if (!logs.length) {
