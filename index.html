@@ -1408,10 +1408,65 @@ const MEMBERS = [
 ];
 
 const DEFAULT_QUESTS = [
-    { id: "q_ew_eng", who: "eunwoo", title: "영어숙제 하기", category: "공부", stars: 15, needPhoto: true, repeat: "daily" },
-    { id: "q_ew_dict", who: "eunwoo", title: "받아쓰기 연습하기", category: "공부", stars: 15, needPhoto: true, repeat: "daily" },
-    { id: "q_ew_book", who: "eunwoo", title: "독서록 쓰기", category: "독서", stars: 15, needPhoto: true, repeat: "daily" }
-  ];
+  {
+    "id": "q_ew_eng",
+    "who": "eunwoo",
+    "title": "영어숙제 하기",
+    "cat": "공부",
+    "stars": 15,
+    "needPhoto": true
+  },
+  {
+    "id": "q_ew_dict",
+    "who": "eunwoo",
+    "title": "받아쓰기 연습하기",
+    "cat": "공부",
+    "stars": 15,
+    "needPhoto": true
+  },
+  {
+    "id": "q_ew_book",
+    "who": "eunwoo",
+    "title": "독서록 쓰기",
+    "cat": "독서",
+    "stars": 15,
+    "needPhoto": true
+  },
+  {
+    "id": "q_wr_shower15",
+    "who": "woori",
+    "title": "15분 안에 샤워 끝내기",
+    "cat": "생활",
+    "stars": 20,
+    "needPhoto": false,
+    "timerSec": 900
+  },
+  {
+    "id": "q_both_brush9",
+    "who": "both",
+    "title": "밤 9시 양치하기",
+    "cat": "생활",
+    "stars": 10,
+    "needPhoto": true,
+    "alarmTime": "21:00"
+  },
+  {
+    "id": "q_both_desk",
+    "who": "both",
+    "title": "책상 정리하기",
+    "cat": "정리",
+    "stars": 10,
+    "needPhoto": true
+  },
+  {
+    "id": "q_both_meal",
+    "who": "both",
+    "title": "밥 편식하지 않고 잘 먹기",
+    "cat": "건강",
+    "stars": 15,
+    "needPhoto": true
+  }
+];
 
 const DEFAULT_REWARDS = [
   { id: "r_1", emoji: "📺", name: "유튜브 · 게임 30분 이용권", cost: 50 },
@@ -3237,6 +3292,21 @@ function checkScheduleAlarms() {
   const today = todayStr();
   const curMin = now.getHours() * 60 + now.getMinutes();
 
+  // 시간이 정해진 퀘스트(예: 밤 9시 양치하기) 알람 체크
+  getQuests().forEach(q => {
+    if (!q.alarmTime) return;
+    if (selectedChild !== "all" && q.who !== "both" && q.who !== selectedChild) return;
+    const [qh, qm] = q.alarmTime.split(":").map(Number);
+    const diff = (qh * 60 + qm) - curMin;
+    if (diff === 5 && !alarmNotified["q5_" + today + "_" + q.id]) {
+      alarmNotified["q5_" + today + "_" + q.id] = true;
+      fireAlarm("⏰ 5분 뒤: " + q.title, "곧 시작 시간이에요! 준비해 볼까요?");
+    } else if (diff === 0 && !alarmNotified["q0_" + today + "_" + q.id]) {
+      alarmNotified["q0_" + today + "_" + q.id] = true;
+      fireAlarm("🔔 지금 할 일: " + q.title, "까먹지 말고 지금 바로 해 볼까요?");
+    }
+  });
+
   const list = getSchedules().filter(item =>
     item.day === "매일" || item.day === todayDay || (item.day === "평일" && !isWeekend) || (item.day === "주말" && isWeekend) || item.day === today
   );
@@ -3277,47 +3347,297 @@ setInterval(checkScheduleAlarms, 15000);
 
 // ---- Family Timetable & Kid Self-Schedule ----
 const DEFAULT_SCHEDULES = [
-    // 우리 (4학년 기준 학교 등교~하교)
-    { id: "s_wr_mon", who: "woori", day: "mon", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 4학년", locked: true },
-    { id: "s_wr_tue", who: "woori", day: "tue", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 4학년", locked: true },
-    { id: "s_wr_wed", who: "woori", day: "wed", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 4학년", locked: true },
-    { id: "s_wr_thu", who: "woori", day: "thu", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 4학년", locked: true },
-    { id: "s_wr_fri", who: "woori", day: "fri", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 4학년", locked: true },
-
-    // 은우 월요일
-    { id: "s_ew_mon_sch", who: "eunwoo", day: "mon", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 2-5", locked: true },
-    { id: "s_ew_mon_dol", who: "eunwoo", day: "mon", time: "13:40", endTime: "15:10", title: "🧸 학교 돌봄교실", place: "양일초 돌봄", locked: true },
-    { id: "s_ew_mon_tkd", who: "eunwoo", day: "mon", time: "15:15", endTime: "16:20", title: "🥋 태권도 (3시10~20분 등원)", place: "태권도장", locked: true },
-    { id: "s_ew_mon_din", who: "eunwoo", day: "mon", time: "19:00", endTime: "19:40", title: "🍚 집에서 저녁 먹기", place: "집", locked: true },
-
-    // 은우 화요일
-    { id: "s_ew_tue_sch", who: "eunwoo", day: "tue", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 2-5", locked: true },
-    { id: "s_ew_tue_dol", who: "eunwoo", day: "tue", time: "13:40", endTime: "15:10", title: "🧸 학교 돌봄교실", place: "양일초 돌봄", locked: true },
-    { id: "s_ew_tue_tkd", who: "eunwoo", day: "tue", time: "15:15", endTime: "16:20", title: "🥋 태권도 (3시10~20분 등원)", place: "태권도장", locked: true },
-    { id: "s_ew_tue_eng", who: "eunwoo", day: "tue", time: "16:30", endTime: "18:00", title: "🔤 영어학원", place: "영어학원", locked: true },
-    { id: "s_ew_tue_din", who: "eunwoo", day: "tue", time: "19:00", endTime: "19:40", title: "🍚 집에서 저녁 먹기", place: "집", locked: true },
-
-    // 은우 수요일 (2학년 4교시 → 12:50 급식 후 돌봄)
-    { id: "s_ew_wed_sch", who: "eunwoo", day: "wed", time: "08:40", endTime: "12:50", title: "🏫 양일초 등교·수업 (4교시·급식)", place: "양일초 2-5", locked: true },
-    { id: "s_ew_wed_dol", who: "eunwoo", day: "wed", time: "12:50", endTime: "15:10", title: "🧸 학교 돌봄교실", place: "양일초 돌봄", locked: true },
-    { id: "s_ew_wed_tkd", who: "eunwoo", day: "wed", time: "15:15", endTime: "16:30", title: "🥋 태권도 (3시10~20분 등원)", place: "태권도장", locked: true },
-    { id: "s_ew_wed_eng", who: "eunwoo", day: "wed", time: "17:00", endTime: "18:00", title: "🔤 영어학원", place: "영어학원", locked: true },
-    { id: "s_ew_wed_din", who: "eunwoo", day: "wed", time: "19:00", endTime: "19:40", title: "🍚 집에서 저녁 먹기", place: "집", locked: true },
-
-    // 은우 목요일
-    { id: "s_ew_thu_sch", who: "eunwoo", day: "thu", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 2-5", locked: true },
-    { id: "s_ew_thu_dol", who: "eunwoo", day: "thu", time: "13:40", endTime: "15:10", title: "🧸 학교 돌봄교실", place: "양일초 돌봄", locked: true },
-    { id: "s_ew_thu_tkd", who: "eunwoo", day: "thu", time: "15:15", endTime: "16:20", title: "🥋 태권도 (3시10~20분 등원)", place: "태권도장", locked: true },
-    { id: "s_ew_thu_eng", who: "eunwoo", day: "thu", time: "16:30", endTime: "18:00", title: "🔤 영어학원", place: "영어학원", locked: true },
-    { id: "s_ew_thu_din", who: "eunwoo", day: "thu", time: "19:00", endTime: "19:40", title: "🍚 집에서 저녁 먹기", place: "집", locked: true },
-
-    // 은우 금요일
-    { id: "s_ew_fri_sch", who: "eunwoo", day: "fri", time: "08:40", endTime: "13:40", title: "🏫 양일초 등교·수업 (5교시)", place: "양일초 2-5", locked: true },
-    { id: "s_ew_fri_dol", who: "eunwoo", day: "fri", time: "13:40", endTime: "15:10", title: "🧸 학교 돌봄교실", place: "양일초 돌봄", locked: true },
-    { id: "s_ew_fri_tkd", who: "eunwoo", day: "fri", time: "15:15", endTime: "16:30", title: "🥋 태권도 (3시10~20분 등원)", place: "태권도장", locked: true },
-    { id: "s_ew_fri_eng", who: "eunwoo", day: "fri", time: "17:00", endTime: "18:00", title: "🔤 영어학원", place: "영어학원", locked: true },
-    { id: "s_ew_fri_din", who: "eunwoo", day: "fri", time: "19:00", endTime: "19:40", title: "🍚 집에서 저녁 먹기", place: "집", locked: true }
-  ];
+  {
+    "id": "s_wr_mon",
+    "who": "woori",
+    "day": "월",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 4학년",
+    "locked": true
+  },
+  {
+    "id": "s_wr_tue",
+    "who": "woori",
+    "day": "화",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 4학년",
+    "locked": true
+  },
+  {
+    "id": "s_wr_wed",
+    "who": "woori",
+    "day": "수",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 4학년",
+    "locked": true
+  },
+  {
+    "id": "s_wr_thu",
+    "who": "woori",
+    "day": "목",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 4학년",
+    "locked": true
+  },
+  {
+    "id": "s_wr_fri",
+    "who": "woori",
+    "day": "금",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 4학년",
+    "locked": true
+  },
+  {
+    "id": "s_ew_mon_sch",
+    "who": "eunwoo",
+    "day": "월",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 2-5",
+    "locked": true
+  },
+  {
+    "id": "s_ew_mon_dol",
+    "who": "eunwoo",
+    "day": "월",
+    "start": "13:40",
+    "end": "15:10",
+    "title": "🧸 학교 돌봄교실",
+    "place": "양일초 돌봄",
+    "locked": true
+  },
+  {
+    "id": "s_ew_mon_tkd",
+    "who": "eunwoo",
+    "day": "월",
+    "start": "15:15",
+    "end": "16:20",
+    "title": "🥋 태권도 (3시10~20분 등원)",
+    "place": "태권도장",
+    "locked": true
+  },
+  {
+    "id": "s_ew_mon_din",
+    "who": "eunwoo",
+    "day": "월",
+    "start": "19:00",
+    "end": "19:40",
+    "title": "🍚 집에서 저녁 먹기",
+    "place": "집",
+    "locked": true
+  },
+  {
+    "id": "s_ew_tue_sch",
+    "who": "eunwoo",
+    "day": "화",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 2-5",
+    "locked": true
+  },
+  {
+    "id": "s_ew_tue_dol",
+    "who": "eunwoo",
+    "day": "화",
+    "start": "13:40",
+    "end": "15:10",
+    "title": "🧸 학교 돌봄교실",
+    "place": "양일초 돌봄",
+    "locked": true
+  },
+  {
+    "id": "s_ew_tue_tkd",
+    "who": "eunwoo",
+    "day": "화",
+    "start": "15:15",
+    "end": "16:20",
+    "title": "🥋 태권도 (3시10~20분 등원)",
+    "place": "태권도장",
+    "locked": true
+  },
+  {
+    "id": "s_ew_tue_eng",
+    "who": "eunwoo",
+    "day": "화",
+    "start": "16:30",
+    "end": "18:00",
+    "title": "🔤 영어학원",
+    "place": "영어학원",
+    "locked": true
+  },
+  {
+    "id": "s_ew_tue_din",
+    "who": "eunwoo",
+    "day": "화",
+    "start": "19:00",
+    "end": "19:40",
+    "title": "🍚 집에서 저녁 먹기",
+    "place": "집",
+    "locked": true
+  },
+  {
+    "id": "s_ew_wed_sch",
+    "who": "eunwoo",
+    "day": "수",
+    "start": "08:40",
+    "end": "12:50",
+    "title": "🏫 양일초 등교·수업 (4교시·급식)",
+    "place": "양일초 2-5",
+    "locked": true
+  },
+  {
+    "id": "s_ew_wed_dol",
+    "who": "eunwoo",
+    "day": "수",
+    "start": "12:50",
+    "end": "15:10",
+    "title": "🧸 학교 돌봄교실",
+    "place": "양일초 돌봄",
+    "locked": true
+  },
+  {
+    "id": "s_ew_wed_tkd",
+    "who": "eunwoo",
+    "day": "수",
+    "start": "15:15",
+    "end": "16:30",
+    "title": "🥋 태권도 (3시10~20분 등원)",
+    "place": "태권도장",
+    "locked": true
+  },
+  {
+    "id": "s_ew_wed_eng",
+    "who": "eunwoo",
+    "day": "수",
+    "start": "17:00",
+    "end": "18:00",
+    "title": "🔤 영어학원",
+    "place": "영어학원",
+    "locked": true
+  },
+  {
+    "id": "s_ew_wed_din",
+    "who": "eunwoo",
+    "day": "수",
+    "start": "19:00",
+    "end": "19:40",
+    "title": "🍚 집에서 저녁 먹기",
+    "place": "집",
+    "locked": true
+  },
+  {
+    "id": "s_ew_thu_sch",
+    "who": "eunwoo",
+    "day": "목",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 2-5",
+    "locked": true
+  },
+  {
+    "id": "s_ew_thu_dol",
+    "who": "eunwoo",
+    "day": "목",
+    "start": "13:40",
+    "end": "15:10",
+    "title": "🧸 학교 돌봄교실",
+    "place": "양일초 돌봄",
+    "locked": true
+  },
+  {
+    "id": "s_ew_thu_tkd",
+    "who": "eunwoo",
+    "day": "목",
+    "start": "15:15",
+    "end": "16:20",
+    "title": "🥋 태권도 (3시10~20분 등원)",
+    "place": "태권도장",
+    "locked": true
+  },
+  {
+    "id": "s_ew_thu_eng",
+    "who": "eunwoo",
+    "day": "목",
+    "start": "16:30",
+    "end": "18:00",
+    "title": "🔤 영어학원",
+    "place": "영어학원",
+    "locked": true
+  },
+  {
+    "id": "s_ew_thu_din",
+    "who": "eunwoo",
+    "day": "목",
+    "start": "19:00",
+    "end": "19:40",
+    "title": "🍚 집에서 저녁 먹기",
+    "place": "집",
+    "locked": true
+  },
+  {
+    "id": "s_ew_fri_sch",
+    "who": "eunwoo",
+    "day": "금",
+    "start": "08:40",
+    "end": "13:40",
+    "title": "🏫 양일초 등교·수업 (5교시)",
+    "place": "양일초 2-5",
+    "locked": true
+  },
+  {
+    "id": "s_ew_fri_dol",
+    "who": "eunwoo",
+    "day": "금",
+    "start": "13:40",
+    "end": "15:10",
+    "title": "🧸 학교 돌봄교실",
+    "place": "양일초 돌봄",
+    "locked": true
+  },
+  {
+    "id": "s_ew_fri_tkd",
+    "who": "eunwoo",
+    "day": "금",
+    "start": "15:15",
+    "end": "16:30",
+    "title": "🥋 태권도 (3시10~20분 등원)",
+    "place": "태권도장",
+    "locked": true
+  },
+  {
+    "id": "s_ew_fri_eng",
+    "who": "eunwoo",
+    "day": "금",
+    "start": "17:00",
+    "end": "18:00",
+    "title": "🔤 영어학원",
+    "place": "영어학원",
+    "locked": true
+  },
+  {
+    "id": "s_ew_fri_din",
+    "who": "eunwoo",
+    "day": "금",
+    "start": "19:00",
+    "end": "19:40",
+    "title": "🍚 집에서 저녁 먹기",
+    "place": "집",
+    "locked": true
+  }
+];
 
 let schedFilterWho = "all";
 let schedFilterDay = "today";
