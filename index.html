@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798029891";
+const APP_VERSION = "1798029983";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1974,13 +1974,12 @@ function renderHeader() {
     pill.textContent = nextB.icon + " " + nextB.name + " D-" + nextB.diff;
   }
 
-  const isGpMode = (/^gp_/.test(deviceRole || "") || deviceRole === "grandparents");
-  if (isGpMode && activeMember !== "woori" && activeMember !== "eunwoo") activeMember = "woori";
+  if (!isKidLockedMode() && activeMember !== "woori" && activeMember !== "eunwoo") activeMember = "woori";
   const strip = document.getElementById("familyStrip");
-  strip.innerHTML = ""; strip.style.gridTemplateColumns = isKidLockedMode() ? "1fr" : (isGpMode ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))");
+  strip.innerHTML = ""; strip.style.gridTemplateColumns = isKidLockedMode() ? "1fr" : "repeat(2, minmax(0, 1fr))";
   for (const m of MEMBERS) {
     if (isKidLockedMode() && m.id !== deviceRole) continue;
-    if (isGpMode && m.id !== "woori" && m.id !== "eunwoo") continue;
+    if (!isKidLockedMode() && m.id !== "woori" && m.id !== "eunwoo") continue;
     const btn = document.createElement("button");
     btn.className = "member-chip" + (activeMember === m.id ? " active" : "");
     btn.dataset.role = m.id;
