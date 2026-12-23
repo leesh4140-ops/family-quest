@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798026531";
+const APP_VERSION = "1798026666";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2907,55 +2907,90 @@ function renderReportTab(root) {
     return;
   }
 
+  if (!window._reportChild) window._reportChild = "woori";
+  const swRow = document.createElement("div");
+  swRow.style.display = "grid";
+  swRow.style.gridTemplateColumns = "1fr 1fr";
+  swRow.style.gap = "8px";
+  swRow.style.marginBottom = "12px";
+  [
+    { id: "woori", label: "🌟 이우리 리포트 (초4)" },
+    { id: "eunwoo", label: "🦕 이은우 리포트 (초2)" }
+  ].forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn " + (window._reportChild === c.id ? "btn-primary" : "btn-soft");
+    b.style.fontWeight = "800";
+    b.textContent = c.label;
+    b.addEventListener("click", () => { window._reportChild = c.id; render(); });
+    swRow.appendChild(b);
+  });
+  root.appendChild(swRow);
+
+  const cid = window._reportChild;
+  const isWoori = (cid === "woori");
+  const childLabel = isWoori ? "🌟 이우리 (초4)" : "🦕 이은우 (초2)";
+
   const repCard = document.createElement("div");
   repCard.className = "parent-card";
 
   const quests = getQuests();
-  let wrDone7 = 0, wrStudy7 = 0, ewDone7 = 0, ewStudy7 = 0;
+  let done7 = 0, study7 = 0, life7 = 0;
   const nowD = new Date();
   for (let i = 0; i < 7; i++) {
     const d = new Date(nowD.getTime() - i * 86400000);
     const ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     quests.forEach(q => {
-      const st = getQuestStatus(ds, q.id);
-      if (st === "approved" || st === "pending") {
-        const isStudy = (q.cat === "공부" || q.cat === "독서");
-        if (q.who === "woori" || q.who === "both") { wrDone7++; if (isStudy) wrStudy7++; }
-        if (q.who === "eunwoo" || q.who === "both") { ewDone7++; if (isStudy) ewStudy7++; }
+      if (q.who === cid || q.who === "both") {
+        const st = getQuestStatus(ds, q.id);
+        if (st === "approved" || st === "pending") {
+          done7++;
+          if (q.cat === "공부" || q.cat === "독서") study7++;
+          else life7++;
+        }
       }
     });
   }
 
-  const stData = readJson("fq_screentime_eunwoo", null);
+  const stData = isWoori ? readJson("fq_screentime_woori", null) : readJson("fq_screentime_eunwoo", null);
   const totalPhoneMin = stData ? (Number(stData.totalMin) || 0) : 0;
   const apps = (stData && Array.isArray(stData.apps)) ? stData.apps : [];
   const ytMin = apps.filter(a => (a.name || "").toLowerCase().includes("youtube")).reduce((acc, a) => acc + (parseInt(a.time, 10) || 0), 0);
   const gameMin = apps.filter(a => !(a.name || "").toLowerCase().includes("youtube") && !(a.name || "").toLowerCase().includes("chatgpt") && !(a.name || "").includes("카메라")).reduce((acc, a) => acc + (parseInt(a.time, 10) || 0), 0);
 
   const sumBox = document.createElement("div");
-  sumBox.style.background = "#FFFDF6";
-  sumBox.style.border = "1.5px solid #E5D4B3";
+  sumBox.style.background = isWoori ? "#FFF7ED" : "#EFF6FF";
+  sumBox.style.border = "1.5px solid " + (isWoori ? "#FDBA74" : "#93C5FD");
   sumBox.style.borderRadius = "12px";
   sumBox.style.padding = "12px";
   sumBox.style.marginBottom = "12px";
   sumBox.style.fontSize = "13.5px";
   sumBox.style.lineHeight = "1.7";
+
+  const s0 = document.createElement("div");
+  s0.style.fontWeight = "900";
+  s0.style.fontSize = "15px";
+  s0.style.marginBottom = "4px";
+  s0.textContent = childLabel + " 최근 7일 요약";
+
   const s1 = document.createElement("div");
   s1.style.fontWeight = "700";
-  s1.textContent = "👧 이우리 (최근 7일): 퀘스트 " + wrDone7 + "회 완료 (학습·독서 " + wrStudy7 + "회)";
+  s1.textContent = "✅ 완료 퀘스트: 총 " + done7 + "회 (공부·독서 " + study7 + "회 · 생활·정리 " + life7 + "회)";
+
   const s2 = document.createElement("div");
   s2.style.fontWeight = "700";
-  s2.textContent = "👦 이은우 (최근 7일): 퀘스트 " + ewDone7 + "회 완료 (학습·독서 " + ewStudy7 + "회)";
-  const s3 = document.createElement("div");
-  s3.style.fontWeight = "700";
-  s3.textContent = "📱 은우 오늘 스마트폰: 총 " + totalPhoneMin + "분 (유튜브 " + ytMin + "분 · 게임 " + gameMin + "분)";
-  sumBox.append(s1, s2, s3);
+  if (stData) {
+    s2.textContent = "📱 오늘 스마트폰: 총 " + totalPhoneMin + "분 (유튜브 " + ytMin + "분 · 게임 " + gameMin + "분)";
+  } else {
+    s2.textContent = "📱 오늘 스마트폰: 아직 패밀리 링크 미연결 (엄마 계정 연결 시 자동 집계)";
+  }
+  sumBox.append(s0, s1, s2);
 
   if (apps.length) {
     const appWrap = document.createElement("div");
     appWrap.style.marginTop = "8px";
     appWrap.style.paddingTop = "8px";
-    appWrap.style.borderTop = "1px dashed #E5D4B3";
+    appWrap.style.borderTop = "1px dashed #CBD5E1";
     const appHdr = document.createElement("div");
     appHdr.style.fontWeight = "800";
     appHdr.style.fontSize = "12.5px";
@@ -2973,28 +3008,37 @@ function renderReportTab(root) {
   repCard.appendChild(sumBox);
 
   const tips = [];
-  if (totalPhoneMin >= 60 || gameMin >= 25 || ytMin >= 25) {
+  if (stData && (totalPhoneMin >= 60 || gameMin >= 25 || ytMin >= 25)) {
     tips.push({
-      tag: "⚠️ 미디어·게임 집중 관리 필요",
-      body: "오늘 스마트폰 사용이 " + totalPhoneMin + "분(유튜브 " + ytMin + "분, 게임 " + gameMin + "분)으로 늘었어요. [전문가 방법론: Premack 원리 & 시각 타이머] ① '숙제·양치 먼저 → 폰/게임 나중' 순서를 고정하고, ② 시작 전 아이와 종료 시간을 직접 정한 뒤 5분 전 알람(Visual Timer)으로 예고해야 떼쓰기가 줄어요. ③ 시청·게임 직후 1분만 '방금 뭐가 제일 재밌었어?'라고 물어봐 주시면 수동적 자극이 능동적 대화로 바뀝니다."
+      tag: "⚠️ 미디어·게임 집중 관리 필요 (" + (isWoori ? "우리" : "은우") + ")",
+      body: "오늘 스마트폰 사용이 " + totalPhoneMin + "분(유튜브 " + ytMin + "분, 게임 " + gameMin + "분)으로 늘었어요. [전문가 방법론: Premack 원리 & 시각 타이머] ① '학습·양치 먼저 → 폰/게임 나중' 순서를 고정하고, ② 시작 전 아이와 종료 시간을 직접 정한 뒤 5분 전 알람으로 예고해야 떼쓰기가 줄어요. ③ 직후 1분만 '방금 뭐가 제일 재밌었어?'라고 물어봐 주시면 수동적 자극이 능동적 대화로 바뀝니다."
+    });
+  } else if (stData) {
+    tips.push({
+      tag: "✅ 스마트폰 사용량 양호",
+      body: "오늘 스마트폰 사용량이 " + totalPhoneMin + "분으로 안정적이에요. [전문가 방법론: 자율성 유지] 한도 내에서 스스로 멈췄을 때 '약속한 시간 딱 지켜서 멋지다'처럼 자기조절 행동을 구체적으로 칭찬해 주시면 내적 동기가 자랍니다."
     });
   } else {
     tips.push({
-      tag: "✅ 스마트폰 사용량 양호",
-      body: "오늘 은우 스마트폰 사용량이 " + totalPhoneMin + "분으로 안정적이에요. [전문가 방법론: 자율성 유지] 한도 내에서 스스로 멈췄을 때 '약속한 시간 딱 지켜서 멋지다'처럼 자기조절 행동을 구체적으로 칭찬해 주시면 내적 동기가 자랍니다."
+      tag: "📱 우리 스마트폰 사용량 연결 안내",
+      body: "우리는 엄마 계정의 구글 패밀리 링크를 연결하면 은우처럼 실시간 사용시간과 유튜브·게임 상세 내역이 자동으로 들어와요. 그전까지는 15분 샤워 타이머와 학습지 5장 사진 인증 루틴을 중심으로 챙겨주세요."
     });
   }
-  if (wrStudy7 + ewStudy7 < 4) {
+
+  if (study7 < 3) {
     tips.push({
-      tag: "📚 공부·퀘스트 시동 걸기",
-      body: "최근 7일 학습·독서 퀘스트 기록이 아직 적어요. [전문가 방법론: 마이크로 스텝] 초등학생은 '학습지 5장' 전체보다 '일단 1장만 같이 시작하자'로 진입 장벽을 낮추고, 완료 즉시 별코인·사진 인증으로 즉각 피드백을 주면 습관 형성 속도가 2배 이상 빨라집니다."
+      tag: isWoori ? "📝 초4 학습지·자기주도 루틴 잡기" : "📚 초2 공부·퀘스트 시동 걸기",
+      body: isWoori
+        ? "최근 7일 우리 학습·독서 퀘스트 기록이 아직 적어요. [전문가 방법론: 자기결정성 이론] 초4는 부모가 지시하면 반발이 생기기 시작하는 시기예요. '학습지 5장을 4시 반 피아노 가기 전에 할래, 저녁 먹고 할래?'처럼 시간 선택권을 우리에게 주면 실행력이 크게 올라갑니다."
+        : "최근 7일 은우 학습·독서 퀘스트 기록이 아직 적어요. [전문가 방법론: 마이크로 스텝] 초2는 '영어숙제·독서록 다 해'보다 '일단 10분 타이머 켜고 1쪽만 같이 시작하자'로 진입 장벽을 낮추고, 완료 즉시 별코인·사진 인증 피드백을 주면 습관 형성이 빨라집니다."
     });
   } else {
     tips.push({
       tag: "🌟 학습 습관 형성 중",
-      body: "최근 7일간 학습·독서 퀘스트를 " + (wrStudy7 + ewStudy7) + "회 챙겼어요. [전문가 방법론: 과정 중심 칭찬] '몇 점 맞았니'보다 '오늘 매일 하기 싫은 받아쓰기를 끝까지 했구나'처럼 노력과 전략을 짚어 주면 번아웃 없이 오래 갑니다."
+      body: "최근 7일간 학습·독서 퀘스트를 " + study7 + "회 챙겼어요. [전문가 방법론: 과정 중심 칭찬] '몇 점 맞았니'보다 '오늘 하기 싫은 공부도 끝까지 해냈네'처럼 노력과 전략을 짚어 주면 번아웃 없이 오래 갑니다."
     });
   }
+
   tips.push({
     tag: "🌙 취침 1시간 전 디지털 선셋",
     body: "밤 9시 양치 퀘스트 이후에는 가족 모두 스마트폰을 거실 충전기에 두는 '디지털 선셋' 규칙을 추천해요. 수면 1시간 전 블루라이트 차단만으로도 다음 날 아침 등교 컨디션과 집중력이 크게 좋아집니다."
