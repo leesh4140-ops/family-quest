@@ -3309,7 +3309,7 @@ function checkScheduleAlarms() {
 
   const list = getSchedules().filter(item =>
     item.day === "매일" || item.day === todayDay || (item.day === "평일" && !isWeekend) || (item.day === "주말" && isWeekend) || item.day === today
-  );
+  ).map(item => filterSchoolSchedule(item, today)).filter(Boolean);
 
   list.forEach(item => {
     if (!item.start || isSchedDone(today, item.id)) return;
@@ -3642,6 +3642,42 @@ const DEFAULT_SCHEDULES = [
 let schedFilterWho = "all";
 let schedFilterDay = "today";
 
+
+function getYangilSchoolStatus(dateStr) {
+  const holidays = {
+    "2026-12-25": "🎄 성탄절 휴교",
+    "2027-01-01": "🌅 신정 · 겨울방학",
+    "2027-02-16": "🧧 설날 연휴 · 겨울방학",
+    "2027-02-17": "🧧 설날 · 겨울방학",
+    "2027-02-18": "🧧 설날 연휴 · 겨울방학",
+    "2027-03-01": "🇰🇷 삼일절 휴교"
+  };
+  const isVac = (dateStr >= "2027-01-01" && dateStr <= "2027-02-28");
+  if (holidays[dateStr]) {
+    return { isHoliday: true, isVacation: isVac, isShortDay: false, label: holidays[dateStr] };
+  }
+  if (dateStr === "2026-12-31") {
+    return { isHoliday: false, isVacation: false, isShortDay: true, endOverride: "12:50", label: "🎓 종업식 (4교시·12:50 하교)" };
+  }
+  if (isVac) {
+    return { isHoliday: false, isVacation: true, isShortDay: false, label: "☃️ 양일초 겨울방학 중 (등교 없음)" };
+  }
+  return { isHoliday: false, isVacation: false, isShortDay: false, label: "" };
+}
+
+function filterSchoolSchedule(item, dateStr) {
+  const st = getYangilSchoolStatus(dateStr);
+  const t = item.title || "";
+  const isSchool = t.includes("양일초 등교");
+  const isCare = t.includes("학교 돌봄");
+  if (st.isHoliday && (isSchool || isCare)) return null;
+  if (st.isVacation && isSchool) return null;
+  if (st.isShortDay && isSchool) {
+    return Object.assign({}, item, { end: st.endOverride, title: "🎓 양일초 종업식 (4교시·급식 후 하교)" });
+  }
+  return item;
+}
+
 function getSchedules() {
   return readJson("fq_schedules_list", DEFAULT_SCHEDULES);
 }
@@ -3680,7 +3716,8 @@ function renderScheduleTab(root) {
   h2.textContent = "📅 우리 가족 시간표 · 타임테이블";
   const sub = document.createElement("span");
   sub.className = "section-count";
-  sub.textContent = todayDay + "요일 · 지금 " + nowHHMM;
+  const ySt = getYangilSchoolStatus(today);
+  sub.textContent = todayDay + "요일 · 지금 " + nowHHMM + (ySt.label ? " · " + ySt.label : "");
   head.append(h2, sub);
   root.appendChild(head);
 
@@ -3761,7 +3798,7 @@ function renderScheduleTab(root) {
       return item.day === "매일" || item.day === todayDay || (item.day === "평일" && !isWeekend) || (item.day === "주말" && isWeekend) || item.day === today;
     }
     return item.day === schedFilterDay;
-  }).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
+  }).map(item => schedFilterDay === "today" ? filterSchoolSchedule(item, today) : item).filter(Boolean).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
 
   const nowHour = now.getHours();
   const ttIntro = document.createElement("div");
