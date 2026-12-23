@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027378";
+const APP_VERSION = "1798027449";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1471,7 +1471,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_ew_eng",
     "who": "eunwoo",
-    "title": "영어숙제 하기",
+    "title": "🔤 영어숙제 하기",
     "cat": "공부",
     "stars": 15,
     "needPhoto": true
@@ -1479,7 +1479,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_ew_dict",
     "who": "eunwoo",
-    "title": "받아쓰기 연습하기",
+    "title": "✏️ 받아쓰기 연습하기",
     "cat": "공부",
     "stars": 15,
     "needPhoto": true
@@ -1487,7 +1487,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_ew_book",
     "who": "eunwoo",
-    "title": "독서록 쓰기",
+    "title": "📖 독서록 쓰기",
     "cat": "독서",
     "stars": 15,
     "needPhoto": true
@@ -1495,7 +1495,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_wr_sheet5",
     "who": "woori",
-    "title": "학습지 5장 풀기",
+    "title": "📝 학습지 5장 풀기",
     "cat": "공부",
     "stars": 15,
     "needPhoto": true
@@ -1503,7 +1503,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_wr_shower15",
     "who": "woori",
-    "title": "15분 안에 샤워 끝내기",
+    "title": "🚿 15분 안에 샤워 끝내기",
     "cat": "생활",
     "stars": 20,
     "needPhoto": false,
@@ -1512,7 +1512,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_both_bed",
     "who": "both",
-    "title": "아침 이불 정리하기",
+    "title": "🛏️ 아침 이불 정리하기",
     "cat": "정리",
     "stars": 10,
     "needPhoto": true
@@ -1520,7 +1520,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_both_desk",
     "who": "both",
-    "title": "책상 정리하기",
+    "title": "📚 책상 정리하기",
     "cat": "정리",
     "stars": 10,
     "needPhoto": true
@@ -1528,7 +1528,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_both_room",
     "who": "both",
-    "title": "내 방 정리하기",
+    "title": "🧹 내 방 정리하기",
     "cat": "정리",
     "stars": 15,
     "needPhoto": true
@@ -1536,7 +1536,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_both_meal",
     "who": "both",
-    "title": "밥 편식하지 않고 잘 먹기",
+    "title": "🍚 편식 않고 밥 잘 먹기",
     "cat": "건강",
     "stars": 15,
     "needPhoto": true
@@ -1544,7 +1544,7 @@ const DEFAULT_QUESTS = [
   {
     "id": "q_both_brush9",
     "who": "both",
-    "title": "밤 9시 양치하기",
+    "title": "🪥 밤 9시 양치하기",
     "cat": "생활",
     "stars": 10,
     "needPhoto": true,
@@ -1998,7 +1998,7 @@ function renderHero() {
     const prof = getProfile(m.id);
     const lv = getLevelInfo(prof.xp);
     const today = todayStr();
-    const myQuests = getQuests().filter(q => q.kid === m.id);
+    const myQuests = getQuests().filter(q => q.kid === m.id || q.who === m.id || q.who === "both");
     const doneCnt = myQuests.filter(q => getQuestStatus(today, q.id) === "approved").length;
     const pendCnt = myQuests.filter(q => getQuestStatus(today, q.id) === "pending").length;
 
@@ -2067,10 +2067,11 @@ function toggleQuest(q, ev) {
   if (cur === "todo") {
     if (auto) {
       setQuestStatus(today, q.id, "approved");
-      const prof = getProfile(q.kid);
+      const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
+      const prof = getProfile(_tk);
       prof.stars += q.stars;
       prof.xp += q.stars;
-      saveProfile(q.kid, prof);
+      saveProfile(_tk, prof);
       burstConfetti(ev.clientX, ev.clientY);
       showToast("완료! +" + q.stars + "⭐ 지급됐어요!");
     } else {
@@ -2271,7 +2272,7 @@ function renderQuestsTab(root) {
   const kidId = (activeMember === "woori" || activeMember === "eunwoo") ? activeMember : "woori";
   const kidMember = MEMBERS.find(x => x.id === kidId);
   const today = todayStr();
-  const quests = getQuests().filter(q => q.kid === kidId);
+  const quests = getQuests().filter(q => q.kid === kidId || q.who === kidId || q.who === "both").sort((a, b) => (getQuestStatus(today, a.id) === "todo" ? 0 : 1) - (getQuestStatus(today, b.id) === "todo" ? 0 : 1));
 
   const head = document.createElement("div");
   head.className = "section-head";
@@ -3411,7 +3412,7 @@ function renderFamilyTab(root) {
     const m = MEMBERS.find(x => x.id === id);
     const prof = getProfile(id);
     const lv = getLevelInfo(prof.xp);
-    const myQ = quests.filter(q => q.kid === id);
+    const myQ = quests.filter(q => q.kid === id || q.who === id || q.who === "both");
     const doneCnt = myQ.filter(q => getQuestStatus(today, q.id) === "approved").length;
 
     const row = document.createElement("div");
@@ -3570,7 +3571,7 @@ function renderFamilyTab(root) {
       pCard.appendChild(empty);
     } else {
       pendQ.forEach(q => {
-        const kid = MEMBERS.find(x => x.id === q.kid);
+        const kid = MEMBERS.find(x => x.id === q.kid || x.id === q.who) || { name: "공통" };
         const row = document.createElement("div");
         row.className = "bday-row";
         const l = document.createElement("div");
@@ -3595,10 +3596,11 @@ function renderFamilyTab(root) {
         okBtn.textContent = "승인";
         okBtn.addEventListener("click", () => {
           setQuestStatus(today, q.id, "approved");
-          const prof = getProfile(q.kid);
+          const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
+      const prof = getProfile(_tk);
           prof.stars += q.stars;
           prof.xp += q.stars;
-          saveProfile(q.kid, prof);
+          saveProfile(_tk, prof);
           showToast(kid.name + "에게 +" + q.stars + "⭐ 지급!");
           render();
         });
