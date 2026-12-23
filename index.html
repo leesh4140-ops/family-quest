@@ -1440,6 +1440,14 @@ const DEFAULT_QUESTS = [
     "needPhoto": true
   },
   {
+    "id": "q_wr_sheet5",
+    "who": "woori",
+    "title": "학습지 5장 풀기",
+    "cat": "공부",
+    "stars": 15,
+    "needPhoto": true
+  },
+  {
     "id": "q_wr_shower15",
     "who": "woori",
     "title": "15분 안에 샤워 끝내기",
@@ -3359,6 +3367,7 @@ function checkScheduleAlarms() {
     const startMin = Number(parts[0]) * 60 + Number(parts[1]);
     const diff = startMin - curMin;
     let tag = null;
+    if (item.preAlarmMin && diff === item.preAlarmMin) tag = "pre" + item.preAlarmMin;
     let msg = null;
     if (diff === 5) {
       tag = today + "_" + item.id + "_5m";
@@ -3400,6 +3409,17 @@ const DEFAULT_SCHEDULES = [
     "locked": true
   },
   {
+    "id": "s_wr_mon_pia",
+    "who": "woori",
+    "day": "월",
+    "start": "16:30",
+    "end": "17:30",
+    "title": "🎹 피아노 학원",
+    "place": "피아노학원",
+    "locked": true,
+    "preAlarmMin": 15
+  },
+  {
     "id": "s_wr_tue",
     "who": "woori",
     "day": "화",
@@ -3420,6 +3440,16 @@ const DEFAULT_SCHEDULES = [
     "locked": true
   },
   {
+    "id": "s_wr_wed_com",
+    "who": "woori",
+    "day": "수",
+    "start": "14:20",
+    "end": "15:40",
+    "title": "💻 방과후 컴퓨터",
+    "place": "양일초 방과후",
+    "locked": true
+  },
+  {
     "id": "s_wr_thu",
     "who": "woori",
     "day": "목",
@@ -3430,6 +3460,27 @@ const DEFAULT_SCHEDULES = [
     "locked": true
   },
   {
+    "id": "s_wr_thu_sci",
+    "who": "woori",
+    "day": "목",
+    "start": "15:10",
+    "end": "16:30",
+    "title": "🔬 방과후 과학",
+    "place": "양일초 방과후",
+    "locked": true
+  },
+  {
+    "id": "s_wr_thu_pia",
+    "who": "woori",
+    "day": "목",
+    "start": "16:30",
+    "end": "17:30",
+    "title": "🎹 피아노 학원",
+    "place": "피아노학원",
+    "locked": true,
+    "preAlarmMin": 15
+  },
+  {
     "id": "s_wr_fri",
     "who": "woori",
     "day": "금",
@@ -3438,6 +3489,27 @@ const DEFAULT_SCHEDULES = [
     "title": "🏫 양일초 등교·수업 (5교시)",
     "place": "양일초 4학년",
     "locked": true
+  },
+  {
+    "id": "s_wr_fri_3d",
+    "who": "woori",
+    "day": "금",
+    "start": "14:20",
+    "end": "15:40",
+    "title": "🖊️ 방과후 3D펜",
+    "place": "양일초 방과후",
+    "locked": true
+  },
+  {
+    "id": "s_wr_fri_pia",
+    "who": "woori",
+    "day": "금",
+    "start": "16:30",
+    "end": "17:30",
+    "title": "🎹 피아노 학원",
+    "place": "피아노학원",
+    "locked": true,
+    "preAlarmMin": 15
   },
   {
     "id": "s_ew_mon_sch",
