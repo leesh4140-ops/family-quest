@@ -1207,7 +1207,7 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
   </div>
   <header class="guild-header">
     <div class="header-top">
-      <h1 class="brand-title">🧡 은우리</h1>
+      <h1 class="brand-title" id="brandTitle" style="cursor:pointer;user-select:none;">🧡 은우리</h1>
       <div style="display:flex;align-items:center;gap:6px;"><span class="dday-pill" id="nextBdayPill">생일 계산 중</span><button type="button" class="switch-acct-btn" id="fontScaleBtn">🔍 글씨</button><button type="button" class="switch-acct-btn" id="switchAcctBtn">🔄 계정</button></div>
     </div>
     <div class="live-clock-bar"><span id="liveDateText">오늘 날짜</span><span class="live-clock-time" id="liveTimeText">00:00:00</span></div>
@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798031499";
+const APP_VERSION = "1798031720";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1896,6 +1896,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const swBtn = document.getElementById("switchAcctBtn");
   if (swBtn) swBtn.addEventListener("click", () => openLoginGate(true));
 
+  const bTitleEl = document.getElementById("brandTitle");
+  if (bTitleEl) {
+    let tapCnt = 0;
+    let tapTimer = null;
+    bTitleEl.addEventListener("click", () => {
+      tapCnt += 1;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCnt = 0; }, 1800);
+      if (tapCnt >= 5) {
+        tapCnt = 0;
+        clearTimeout(tapTimer);
+        openLoginGate(true);
+      }
+    });
+  }
+
   if (!deviceRole) {
     openLoginGate(false);
   }
@@ -2010,6 +2026,8 @@ function renderHeader() {
 
   const isGpMode = (/^gp_/.test(deviceRole || "") || deviceRole === "grandparents");
   if (isGpMode && activeMember !== "woori" && activeMember !== "eunwoo") activeMember = "woori";
+  const _swBtn = document.getElementById("switchAcctBtn");
+  if (_swBtn) _swBtn.style.display = isKidLockedMode() ? "none" : "";
   const strip = document.getElementById("familyStrip");
   strip.innerHTML = ""; strip.style.gridTemplateColumns = isKidLockedMode() ? "1fr" : (isGpMode ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))");
   for (const m of MEMBERS) {
