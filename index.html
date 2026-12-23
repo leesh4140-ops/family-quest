@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027271";
+const APP_VERSION = "1798027353";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2368,12 +2368,27 @@ function renderQuestsTab(root) {
 
   const presets = document.createElement("div");
   presets.className = "timer-presets";
-  [
+  const isEw = (kidId === "eunwoo");
+  if (isEw && timerState.label.includes("샤워") && !timerState.running) {
+    timerState.label = "✏️ 받아쓰기 10분 도전";
+    timerState.totalSec = 600;
+    timerState.leftSec = 600;
+  } else if (!isEw && timerState.label.includes("받아쓰기") && !timerState.running) {
+    timerState.label = "🚿 샤워 15분 도전";
+    timerState.totalSec = 900;
+    timerState.leftSec = 900;
+  }
+  (isEw ? [
+    { min: 10, txt: "✏️ 받아쓰기 10분" },
+    { min: 15, txt: "🔤 영어숙제 15분" },
+    { min: 15, txt: "📖 독서 15분" },
+    { min: 3, txt: "🪥 양치 3분" }
+  ] : [
     { min: 15, txt: "🚿 샤워 15분" },
     { min: 10, txt: "🧹 정리 10분" },
     { min: 20, txt: "📚 독서 20분" },
     { min: 3, txt: "🪥 양치 3분" }
-  ].forEach(p => {
+  ]).forEach(p => {
     const pb = document.createElement("button");
     pb.type = "button";
     pb.className = "timer-preset-btn";
