@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027449";
+const APP_VERSION = "1798027494";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2361,6 +2361,16 @@ function renderQuestsTab(root) {
   }
 
   // ---- Mission Timer Card ----
+  const isEwTimer = (kidId === "eunwoo");
+  if (isEwTimer && timerState.label.includes("샤워") && !timerState.running) {
+    timerState.label = "✏️ 받아쓰기 10분 도전";
+    timerState.totalSec = 600;
+    timerState.leftSec = 600;
+  } else if (!isEwTimer && timerState.label.includes("받아쓰기") && !timerState.running) {
+    timerState.label = "🚿 샤워 15분 도전";
+    timerState.totalSec = 900;
+    timerState.leftSec = 900;
+  }
   const tCard = document.createElement("div");
   tCard.className = "timer-card";
   const tTop = document.createElement("div");
