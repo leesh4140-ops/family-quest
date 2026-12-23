@@ -1361,7 +1361,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798033955";
+const APP_VERSION = "1798034761";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3934,12 +3934,13 @@ function renderEventsTab(root) {
   info.textContent = "🔔 7일 전·3일 전·전날·당일에 자동 알람이 울려요! 아래에서 축하 메시지를 보내면 가족톡에 올라가고 +20⭐ 점수를 받아요!";
   root.appendChild(info);
 
-  const senderId = isKidLockedMode() ? deviceRole : selectedChild;
+  const senderId = isKidLockedMode() ? deviceRole : (deviceRole || activeMember);
   const gpNames = { grandpa: "친할아버지", grandma: "친할머니", mgrandpa: "외할아버지", mgrandma: "외할머니" };
   const senderMember = MEMBERS.find(x => x.id === senderId) || { id: senderId, name: gpNames[deviceRole] || "가족" };
   const curYear = String(new Date().getFullYear());
 
-  getUpcomingEvents().forEach(ev => {
+  const isKidEv = isKidLockedMode();
+  getUpcomingEvents().filter(ev => !isKidEv || ev.kid).forEach(ev => {
     const card = document.createElement("div");
     card.className = "parent-card";
     card.style.marginBottom = "10px";
@@ -4001,7 +4002,11 @@ function renderEventsTab(root) {
       writeJson("fq_chat_messages", msgs.slice(-80));
       if (!already) {
         cloudSet(celKey, "1");
-        addStars(senderMember.id, 20);
+        if (senderMember.id === "woori" || senderMember.id === "eunwoo") {
+          const p = getProfile(senderMember.id);
+          p.stars += 20; p.xp += 20; saveProfile(senderMember.id, p);
+          addStarLog(senderMember.id, "🎂 기념일 축하: " + ev.name, 20);
+        }
         showToast("🎉 가족톡에 축하를 보내고 +20⭐ 받았어요!");
       } else {
         showToast("💌 가족톡에 축하 메시지를 또 보냈어요!");
