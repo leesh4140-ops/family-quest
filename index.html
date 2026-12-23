@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798026954";
+const APP_VERSION = "1798027002";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3017,31 +3017,120 @@ function renderReportTab(root) {
   }
 
   const histAll = readJson("fq_screentime_history_" + cid, {});
-  const histDates = Object.keys(histAll).sort().slice(-7);
-  if (histDates.length) {
-    const hCard = document.createElement("div");
-    hCard.className = "parent-card";
-    hCard.style.marginBottom = "10px";
-    const hh = document.createElement("div");
-    hh.style.fontWeight = "800";
-    hh.style.fontSize = "13.5px";
-    hh.style.marginBottom = "6px";
-    hh.textContent = "📈 일별 누적 스마트폰 기록 (최근 " + histDates.length + "일)";
-    hCard.appendChild(hh);
-    histDates.forEach(dt => {
-      const hv = histAll[dt] || {};
-      const row = document.createElement("div");
-      row.style.display = "flex";
-      row.style.justifyContent = "space-between";
-      row.style.fontSize = "12.5px";
-      row.style.padding = "4px 0";
-      row.style.borderBottom = "1px dashed #E5D4B3";
-      const isHigh = (hv.totalMin >= 60 || hv.gameMin >= 30 || hv.ytMin >= 30);
-      row.innerHTML = "<span><strong>" + dt.slice(5) + "</strong></span><span style='font-weight:700;color:" + (isHigh ? "#DC2626" : "#1F2937") + ";'>" + (isHigh ? "🚨 " : "") + "총 " + (hv.totalMin || 0) + "분 (유튜브 " + (hv.ytMin || 0) + " · 게임 " + (hv.gameMin || 0) + ")</span>";
-      hCard.appendChild(row);
+  if (!window._repPeriod) window._repPeriod = "daily";
+
+  // Helper: count completed quests for any YYYY-MM-DD
+  const countQuestsOn = (ds) => {
+    let c = 0;
+    quests.forEach(q => {
+      if (q.who === cid || q.who === "both") {
+        const st = getQuestStatus(ds, q.id);
+        if (st === "approved" || st === "pending") c++;
+      }
     });
-    root.appendChild(hCard);
+    return c;
+  };
+
+  const hCard = document.createElement("div");
+  hCard.className = "parent-card";
+  hCard.style.marginBottom = "10px";
+
+  const hTop = document.createElement("div");
+  hTop.style.display = "flex";
+  hTop.style.justifyContent = "space-between";
+  hTop.style.alignItems = "center";
+  hTop.style.marginBottom = "8px";
+  hTop.style.flexWrap = "wrap";
+  hTop.style.gap = "6px";
+  const hh = document.createElement("div");
+  hh.style.fontWeight = "800";
+  hh.style.fontSize = "13.5px";
+  hh.textContent = "📈 누적 추이 (퀘스트 · 스마트폰)";
+  const pBtns = document.createElement("div");
+  pBtns.style.display = "flex";
+  pBtns.style.gap = "4px";
+  [{k:"daily",l:"일별"},{k:"weekly",l:"주별"},{k:"monthly",l:"월별"}].forEach(pm => {
+    const pb = document.createElement("button");
+    pb.type = "button";
+    pb.className = "q-mini-btn" + (window._repPeriod === pm.k ? " has-photo" : "");
+    pb.style.fontWeight = "800";
+    pb.textContent = pm.l;
+    pb.addEventListener("click", () => { window._repPeriod = pm.k; render(); });
+    pBtns.appendChild(pb);
+  });
+  hTop.append(hh, pBtns);
+  hCard.appendChild(hTop);
+
+  // Collect all known dates (last 90 days that have either quest or screentime)
+  const dateSet = new Set(Object.keys(histAll));
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(nowD.getTime() - i * 86400000);
+    const ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (i < 7 || countQuestsOn(ds) > 0) dateSet.add(ds);
   }
+  const allDates = Array.from(dateSet).sort();
+
+  const rowsToShow = [];
+  if (window._repPeriod === "daily") {
+    allDates.slice(-7).reverse().forEach(dt => {
+      const hv = histAll[dt] || {};
+      const qc = countQuestsOn(dt);
+      rowsToShow.push({
+        label: dt.slice(5),
+        q: qc,
+        tot: hv.totalMin || 0,
+        yt: hv.ytMin || 0,
+        gm: hv.gameMin || 0,
+        hasPhone: Boolean(histAll[dt])
+      });
+    });
+  } else if (window._repPeriod === "weekly") {
+    const wkMap = {};
+    allDates.forEach(dt => {
+      const [yy, mm, dd] = dt.split("-").map(Number);
+      const dObj = new Date(yy, mm - 1, dd);
+      const wkNum = Math.ceil((dd + new Date(yy, mm - 1, 1).getDay()) / 7);
+      const key = yy + "-" + String(mm).padStart(2, "0") + "-W" + wkNum;
+      const lbl = mm + "월 " + wkNum + "주";
+      if (!wkMap[key]) wkMap[key] = { label: lbl, q: 0, tot: 0, yt: 0, gm: 0, hasPhone: false };
+      wkMap[key].q += countQuestsOn(dt);
+      if (histAll[dt]) {
+        wkMap[key].hasPhone = true;
+        wkMap[key].tot += (histAll[dt].totalMin || 0);
+        wkMap[key].yt += (histAll[dt].ytMin || 0);
+        wkMap[key].gm += (histAll[dt].gameMin || 0);
+      }
+    });
+    Object.keys(wkMap).sort().slice(-6).reverse().forEach(k => rowsToShow.push(wkMap[k]));
+  } else {
+    const moMap = {};
+    allDates.forEach(dt => {
+      const key = dt.slice(0, 7);
+      if (!moMap[key]) moMap[key] = { label: key, q: 0, tot: 0, yt: 0, gm: 0, hasPhone: false };
+      moMap[key].q += countQuestsOn(dt);
+      if (histAll[dt]) {
+        moMap[key].hasPhone = true;
+        moMap[key].tot += (histAll[dt].totalMin || 0);
+        moMap[key].yt += (histAll[dt].ytMin || 0);
+        moMap[key].gm += (histAll[dt].gameMin || 0);
+      }
+    });
+    Object.keys(moMap).sort().slice(-6).reverse().forEach(k => rowsToShow.push(moMap[k]));
+  }
+
+  rowsToShow.forEach(rw => {
+    const row = document.createElement("div");
+    row.style.display = "flex";
+    row.style.justifyContent = "space-between";
+    row.style.fontSize = "12px";
+    row.style.padding = "5px 0";
+    row.style.borderBottom = "1px dashed #E5D4B3";
+    const isHigh = (window._repPeriod === "daily") && (rw.tot >= 60 || rw.gm >= 30 || rw.yt >= 30);
+    const phoneTxt = rw.hasPhone ? ((isHigh ? "🚨 " : "📱 ") + rw.tot + "분(유" + rw.yt + "·게" + rw.gm + ")") : "폰 미집계";
+    row.innerHTML = "<span><strong>" + rw.label + "</strong></span><span style='font-weight:700;color:" + (isHigh ? "#DC2626" : "#1F2937") + ";'>✅" + rw.q + "건 · " + phoneTxt + "</span>";
+    hCard.appendChild(row);
+  });
+  root.appendChild(hCard);
 
   // 2. 앱별 사용 상세
   if (apps.length) {
