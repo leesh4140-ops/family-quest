@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798029983";
+const APP_VERSION = "1798031227";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2205,10 +2205,23 @@ function toggleTimerPause() {
 }
 
 function completeTimerMission(kidId, ev) {
+  if (!timerState.running) {
+    showToast("먼저 ▶ 타이머 시작을 누르고 도전을 시작해 주세요!");
+    return;
+  }
   if (timerState.leftSec <= 0) {
     showToast("시간이 끝나서 보너스는 다음 기회에! 다시 도전해 보세요 💪");
     return;
   }
+  const todayKey = "fq_timer_bonus_" + todayStr() + "_" + kidId;
+  if (cloudGet(todayKey)) {
+    if (timerState.interval) clearInterval(timerState.interval);
+    timerState.running = false;
+    showToast("오늘 스피드 보너스는 이미 받았어요! (하루 1회)");
+    render();
+    return;
+  }
+  cloudSet(todayKey, "1");
   if (timerState.interval) clearInterval(timerState.interval);
   timerState.running = false;
   const bonus = 5;
