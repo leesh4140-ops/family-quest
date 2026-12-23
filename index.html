@@ -1187,6 +1187,12 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
 .tt-item-card.locked { background: #EEF6FF !important; border-color: #93C5FD !important; }
 .tt-item-title { color: #111827 !important; font-weight: 800 !important; font-size: 14px !important; }
 .tt-item-meta { color: #4B5563 !important; font-size: 12px !important; font-weight: 600 !important; }
+
+.tt-slot { padding: 6px 10px !important; margin-bottom: 5px !important; border-radius: 12px !important; background: #FFFFFF !important; border: 1.5px solid #EADBC5 !important; }
+.tt-slot.has-items { padding: 10px 12px !important; background: #FFFDF7 !important; border: 2px solid #FF8A3D !important; box-shadow: 0 2px 8px rgba(255,138,61,0.12) !important; }
+.tt-slot.now-slot { background: #FFF5F5 !important; border: 2px solid #EF4444 !important; }
+.tt-slot.past-slot { opacity: 0.72; background: #F9F5EE !important; }
+.tt-time-col { min-width: 54px !important; font-weight: 800 !important; color: #1F2937 !important; font-size: 13px !important; }
 </style>
 </head>
 <body>
@@ -1328,7 +1334,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798025813";
+const APP_VERSION = "1798025927";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4183,14 +4189,47 @@ function renderScheduleTab(root) {
   }).map(item => schedFilterDay === "today" ? filterSchoolSchedule(item, today) : item).filter(Boolean).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
 
   const nowHour = now.getHours();
-  const ttIntro = document.createElement("div");
-  ttIntro.className = "muted";
-  ttIntro.style.marginBottom = "10px";
-  ttIntro.textContent = "⏰ 00:00 ~ 23:59 하루 타임테이블이에요. 아무 시간 칸이나 [+ 적기]를 눌러 내 일정을 채워 보세요!";
-  root.appendChild(ttIntro);
+  if (typeof window._showPastSlots === "undefined") window._showPastSlots = false;
+  if (typeof window._onlyActiveSlots === "undefined") window._onlyActiveSlots = false;
+
+  const ttCtrl = document.createElement("div");
+  ttCtrl.style.display = "flex";
+  ttCtrl.style.flexWrap = "wrap";
+  ttCtrl.style.gap = "6px";
+  ttCtrl.style.marginBottom = "10px";
+
+  if (schedFilterDay === "today" && nowHour > 0) {
+    const pastCount = allSched.filter(it => {
+      const sh = Number((it.start || "00:00").split(":")[0]);
+      const eh = Number((it.end || it.start || "00:00").split(":")[0]);
+      return sh < nowHour && eh < nowHour;
+    }).length;
+    const pastBtn = document.createElement("button");
+    pastBtn.type = "button";
+    pastBtn.className = "btn btn-soft";
+    pastBtn.style.fontSize = "12px";
+    pastBtn.style.padding = "7px 11px";
+    pastBtn.style.flex = "1";
+    const endPast = String(nowHour - 1).padStart(2, "0") + ":59";
+    pastBtn.textContent = (window._showPastSlots ? "🔼 지난 시간 접기" : "📂 지난 시간 (00:00~" + endPast + (pastCount ? " · " + pastCount + "건" : "") + ") 펼치기");
+    pastBtn.addEventListener("click", () => { window._showPastSlots = !window._showPastSlots; render(); });
+    ttCtrl.appendChild(pastBtn);
+  }
+
+  const onlyBtn = document.createElement("button");
+  onlyBtn.type = "button";
+  onlyBtn.className = "btn " + (window._onlyActiveSlots ? "btn-primary" : "btn-soft");
+  onlyBtn.style.fontSize = "12px";
+  onlyBtn.style.padding = "7px 11px";
+  onlyBtn.textContent = window._onlyActiveSlots ? "📋 24시간 다 보기" : "📌 일정만 보기";
+  onlyBtn.addEventListener("click", () => { window._onlyActiveSlots = !window._onlyActiveSlots; render(); });
+  ttCtrl.appendChild(onlyBtn);
+  root.appendChild(ttCtrl);
 
   // 00:00 ~ 23:59 (24 hour slots)
   for (let h = 0; h < 24; h++) {
+    const isPastHour = (schedFilterDay === "today" && h < nowHour);
+    if (isPastHour && !window._showPastSlots) continue;
     const hPad = String(h).padStart(2, "0");
     const slotStart = hPad + ":00";
     const slotEnd = h === 23 ? "23:59" : (hPad + ":59");
@@ -4205,8 +4244,9 @@ function renderScheduleTab(root) {
       return false;
     });
 
+    if (window._onlyActiveSlots && slotItems.length === 0) continue;
     const row = document.createElement("div");
-    row.className = "tt-slot" + (isNowHour ? " now-slot" : "");
+    row.className = "tt-slot" + (slotItems.length > 0 ? " has-items" : "") + (isNowHour ? " now-slot" : "") + (isPastHour ? " past-slot" : "");
     row.style.alignItems = "flex-start";
 
     const tCol = document.createElement("div");
