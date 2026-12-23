@@ -1112,6 +1112,70 @@ h1, h2, h3, .title-font {
   padding: 2px 7px;
   border-radius: 999px;
 }
+
+/* Device Role Login Overlay */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--ground);
+  z-index: 9000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+.login-overlay.open { display: flex; }
+.login-box {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 26px;
+  padding: 22px 18px;
+  box-shadow: var(--shadow-float);
+  text-align: center;
+}
+.login-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.login-role-btn {
+  appearance: none;
+  border: 2px solid var(--border);
+  background: var(--surface-soft);
+  border-radius: 20px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--text);
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 16px;
+}
+.login-role-btn img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+}
+.switch-acct-btn {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--quiet);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -1123,7 +1187,7 @@ h1, h2, h3, .title-font {
   <header class="guild-header">
     <div class="header-top">
       <h1 class="brand-title">🏰 이씨네 가족 퀘스트</h1>
-      <span class="dday-pill" id="nextBdayPill">생일 계산 중</span>
+      <div style="display:flex;align-items:center;gap:6px;"><span class="dday-pill" id="nextBdayPill">생일 계산 중</span><button type="button" class="switch-acct-btn" id="switchAcctBtn">🔄 계정</button></div>
     </div>
     <div class="live-clock-bar"><span id="liveDateText">오늘 날짜</span><span class="live-clock-time" id="liveTimeText">00:00:00</span></div>
     <div class="family-strip" id="familyStrip"></div>
@@ -1142,6 +1206,44 @@ h1, h2, h3, .title-font {
   <button class="tab-btn" data-tab="family"><span class="tab-ic">🏡</span><span>가족·관리</span></button>
 </nav>
 
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2 class="title-font" style="font-size:24px;margin-bottom:4px;">🏰 누구의 폰인가요?</h2>
+    <p class="muted" style="margin:0 0 8px;">한 번만 고르면 내 화면으로 바로 열려요!</p>
+    <div class="login-grid">
+      <button type="button" class="login-role-btn" data-login-role="woori">
+        <img src="avatars/woori.png" alt="이우리">
+        <span>🌟 이우리 (딸)</span>
+        <span class="muted" style="font-family:Pretendard;font-size:11px;">내 퀘스트 · 내 시간표</span>
+      </button>
+      <button type="button" class="login-role-btn" data-login-role="eunwoo">
+        <img src="avatars/eunwoo.png" alt="이은우">
+        <span>🦕 이은우 (아들)</span>
+        <span class="muted" style="font-family:Pretendard;font-size:11px;">내 퀘스트 · 내 시간표</span>
+      </button>
+      <button type="button" class="login-role-btn" data-login-role="mom">
+        <img src="avatars/mom.png" alt="엄마">
+        <span>💐 엄마 (이재림)</span>
+        <span class="muted" style="font-family:Pretendard;font-size:11px;">🔒 PIN · 전체 보기/관리</span>
+      </button>
+      <button type="button" class="login-role-btn" data-login-role="dad">
+        <img src="avatars/dad.png" alt="아빠">
+        <span>💼 아빠 (이성환)</span>
+        <span class="muted" style="font-family:Pretendard;font-size:11px;">🔒 PIN · 전체 보기/관리</span>
+      </button>
+    </div>
+    <button type="button" class="btn btn-soft" style="width:100%;" data-login-role="grandparents">
+      👵👴 할머니 · 할아버지 · 외가 (모두 보기)
+    </button>
+    <div id="loginPinArea" style="display:none;margin-top:12px;text-align:left;">
+      <div class="muted" style="margin-bottom:6px;font-weight:700;">🔒 엄마·아빠 확인 비밀번호(PIN)를 입력해 주세요 (기본 0000)</div>
+      <div style="display:flex;gap:8px;">
+        <input type="password" inputmode="numeric" id="loginPinInput" class="input" placeholder="PIN 4자리">
+        <button type="button" id="loginPinSubmit" class="btn btn-primary" style="white-space:nowrap;">로그인</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1451,9 +1553,92 @@ function getKidSecret(kidId) {
   return readJson("fq_kid_secret_" + kidId, { mood: "😊", wish: "" });
 }
 
-let activeMember = sessionStorage.getItem("fq_active_member") || "woori";
+let deviceRole = localStorage.getItem("fq_device_role") || "";
+let activeMember = (deviceRole === "woori" || deviceRole === "eunwoo")
+  ? deviceRole
+  : (sessionStorage.getItem("fq_active_member") || "woori");
 let activeTab = sessionStorage.getItem("fq_active_tab") || "quests";
-let parentUnlocked = sessionStorage.getItem("fq_parent_unlocked") === "1";
+let parentUnlocked = (deviceRole === "mom" || deviceRole === "dad")
+  ? true
+  : (sessionStorage.getItem("fq_parent_unlocked") === "1");
+
+function isKidLockedMode() {
+  return deviceRole === "woori" || deviceRole === "eunwoo";
+}
+
+function openLoginGate(requirePinFirst) {
+  if (requirePinFirst && isKidLockedMode()) {
+    const typed = window.prompt("🔒 다른 계정으로 바꾸려면 부모님 PIN(기본 0000)을 입력하세요:");
+    if (typed === null) return;
+    if (typed.trim() !== getPin()) {
+      showToast("비밀번호가 달라요!");
+      return;
+    }
+  }
+  const ov = document.getElementById("loginOverlay");
+  if (ov) ov.classList.add("open");
+}
+
+function finishRoleLogin(role) {
+  deviceRole = role;
+  localStorage.setItem("fq_device_role", role);
+  if (role === "woori" || role === "eunwoo") {
+    activeMember = role;
+    parentUnlocked = false;
+    sessionStorage.setItem("fq_parent_unlocked", "0");
+  } else if (role === "mom" || role === "dad") {
+    activeMember = role;
+    parentUnlocked = true;
+    sessionStorage.setItem("fq_parent_unlocked", "1");
+  } else {
+    activeMember = "woori";
+    parentUnlocked = false;
+    sessionStorage.setItem("fq_parent_unlocked", "0");
+  }
+  sessionStorage.setItem("fq_active_member", activeMember);
+  const ov = document.getElementById("loginOverlay");
+  if (ov) ov.classList.remove("open");
+  const pinArea = document.getElementById("loginPinArea");
+  if (pinArea) pinArea.style.display = "none";
+  render();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  let pendingAdultRole = null;
+  document.querySelectorAll("[data-login-role]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const role = btn.getAttribute("data-login-role");
+      if (role === "mom" || role === "dad") {
+        pendingAdultRole = role;
+        const pa = document.getElementById("loginPinArea");
+        if (pa) {
+          pa.style.display = "block";
+          const inp = document.getElementById("loginPinInput");
+          if (inp) { inp.value = ""; inp.focus(); }
+        }
+      } else {
+        finishRoleLogin(role);
+      }
+    });
+  });
+  const pinBtn = document.getElementById("loginPinSubmit");
+  if (pinBtn) {
+    pinBtn.addEventListener("click", () => {
+      const inp = document.getElementById("loginPinInput");
+      if (inp && inp.value.trim() === getPin() && pendingAdultRole) {
+        finishRoleLogin(pendingAdultRole);
+      } else {
+        showToast("PIN이 달라요! (기본 0000)");
+      }
+    });
+  }
+  const swBtn = document.getElementById("switchAcctBtn");
+  if (swBtn) swBtn.addEventListener("click", () => openLoginGate(true));
+
+  if (!deviceRole) {
+    openLoginGate(false);
+  }
+});
 
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -1506,8 +1691,9 @@ function renderHeader() {
   }
 
   const strip = document.getElementById("familyStrip");
-  strip.innerHTML = "";
+  strip.innerHTML = ""; strip.style.gridTemplateColumns = isKidLockedMode() ? "1fr" : "repeat(4, minmax(0, 1fr))";
   for (const m of MEMBERS) {
+    if (isKidLockedMode() && m.id !== deviceRole) continue;
     const btn = document.createElement("button");
     btn.className = "member-chip" + (activeMember === m.id ? " active" : "");
     btn.dataset.role = m.id;
@@ -3078,6 +3264,7 @@ function renderScheduleTab(root) {
   alCard.append(alTxt, alBtn);
   root.appendChild(alCard);
 
+  if (isKidLockedMode()) schedFilterWho = deviceRole;
   // Person filter
   const whoRow = document.createElement("div");
   whoRow.className = "pill-row";
@@ -3096,7 +3283,7 @@ function renderScheduleTab(root) {
     b.addEventListener("click", () => { schedFilterWho = f.id; render(); });
     whoRow.appendChild(b);
   });
-  root.appendChild(whoRow);
+  if (!isKidLockedMode()) root.appendChild(whoRow);
 
   // Day filter
   const dayRow = document.createElement("div");
