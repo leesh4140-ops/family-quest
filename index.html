@@ -1532,6 +1532,11 @@ function getCheerCount() {
   return Number(cloudGet("fq_cheer_hearts") || "0");
 }
 
+
+function getWishBoard() {
+  return readJson("fq_wish_board", []);
+}
+
 function getFamilyNotes() {
   return readJson("fq_family_notes", [
     { id: "n1", from: "할머니 · 할아버지", text: "우리, 은우 오늘도 씩씩하게 파이팅! ❤️" }
@@ -2494,6 +2499,104 @@ function renderShopTab(root) {
   });
   lucky.append(lTitle, lSub, lRes, lBtn);
   root.appendChild(lucky);
+
+  // ---- Kids Public Wish Board (visible to whole family!) ----
+  const wCard = document.createElement("div");
+  wCard.className = "card";
+  wCard.style.marginBottom = "14px";
+  const wTitle = document.createElement("h3");
+  wTitle.className = "section-title";
+  wTitle.style.fontSize = "17px";
+  wTitle.style.marginBottom = "6px";
+  wTitle.textContent = "🌠 우리·은우 소원 공지판 (가족 모두에게 보여요!)";
+  const wSub = document.createElement("div");
+  wSub.className = "muted";
+  wSub.style.marginBottom = "10px";
+  wSub.textContent = "갖고 싶은 선물이나 하고 싶은 일을 올려보세요! 엄마·아빠·할머니·할아버지가 볼 수 있어요.";
+
+  const wForm = document.createElement("div");
+  wForm.className = "form-row";
+  wForm.style.marginBottom = "10px";
+  const wInp = document.createElement("input");
+  wInp.className = "input";
+  wInp.placeholder = "갖고 싶은 것 · 하고 싶은 것 적기 (예: 레고, 에버랜드 가기!)";
+  const wBtn = document.createElement("button");
+  wBtn.type = "button";
+  wBtn.className = "btn btn-primary";
+  wBtn.textContent = "📢 공지 올리기";
+  wBtn.addEventListener("click", (ev) => {
+    const txt = wInp.value.trim();
+    if (!txt) { showToast("소원을 먼저 적어 주세요!"); return; }
+    const list = getWishBoard();
+    list.unshift({
+      id: "wb_" + Date.now(),
+      kid: kidId,
+      kidName: kidMember.name,
+      text: txt,
+      date: todayStr(),
+      likes: 0
+    });
+    writeJson("fq_wish_board", list.slice(0, 30));
+    playSfx("win");
+    burstConfetti(ev.clientX, ev.clientY);
+    showToast("🌠 소원 공지가 가족 모두에게 올라갔어요!");
+    render();
+  });
+  wForm.append(wInp, wBtn);
+  wCard.append(wTitle, wSub, wForm);
+
+  const wishes = getWishBoard();
+  wishes.slice(0, 8).forEach(w => {
+    const row = document.createElement("div");
+    row.className = "bday-row";
+    row.style.flexWrap = "wrap";
+    row.style.gap = "6px";
+    const left = document.createElement("span");
+    left.textContent = "🌟 [" + w.kidName + "] " + w.text + " (" + w.date + ")";
+    const right = document.createElement("div");
+    right.className = "pill-row";
+
+    const likeBtn = document.createElement("button");
+    likeBtn.type = "button";
+    likeBtn.className = "q-mini-btn";
+    likeBtn.textContent = "❤️ " + (w.likes || 0);
+    likeBtn.addEventListener("click", () => {
+      const next = getWishBoard().map(x => x.id === w.id ? { ...x, likes: (x.likes || 0) + 1 } : x);
+      writeJson("fq_wish_board", next);
+      render();
+    });
+    right.appendChild(likeBtn);
+
+    if (parentUnlocked) {
+      const toShop = document.createElement("button");
+      toShop.type = "button";
+      toShop.className = "q-mini-btn has-photo";
+      toShop.textContent = "🎁 상점 등록";
+      toShop.addEventListener("click", () => {
+        const starsStr = window.prompt("이 소원을 보상상점 몇 별(⭐)로 등록할까요?", "150");
+        if (!starsStr) return;
+        const cost = Math.max(10, Number(starsStr) || 150);
+        const rList = getRewards();
+        rList.unshift({ id: "rw_" + Date.now(), emoji: "🌠", name: "[" + w.kidName + " 소원] " + w.text, cost });
+        writeJson("fq_rewards_list", rList);
+        showToast("🎁 보상 상점에 ⭐" + cost + "으로 등록됐어요!");
+        render();
+      });
+      const delW = document.createElement("button");
+      delW.type = "button";
+      delW.className = "q-mini-btn";
+      delW.textContent = "삭제";
+      delW.addEventListener("click", () => {
+        writeJson("fq_wish_board", getWishBoard().filter(x => x.id !== w.id));
+        render();
+      });
+      right.append(toShop, delW);
+    }
+
+    row.append(left, right);
+    wCard.appendChild(row);
+  });
+  root.appendChild(wCard);
 
   const grid = document.createElement("div");
   grid.className = "reward-grid";
