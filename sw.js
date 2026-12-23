@@ -1,4 +1,4 @@
-const SW_VER = "1798027123";
+const SW_VER = "1798027271";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
 });

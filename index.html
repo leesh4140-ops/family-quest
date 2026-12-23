@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027123";
+const APP_VERSION = "1798027271";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1834,17 +1834,17 @@ function burstConfetti(x, y) {
 }
 
 const SPECIAL_SOLAR_EVENTS = [
-  { name: "할머니 생신 (음 11.18)", icon: "🎂", dates: ["2026-12-26", "2027-12-15", "2029-01-02"] },
-  { name: "외할아버지 생신 (음 1.25)", icon: "🎂", dates: ["2026-03-13", "2027-03-03", "2028-02-20"] },
-  { name: "외할머니 생신 (음 3.5)", icon: "🎂", dates: ["2026-04-21", "2027-04-11", "2028-03-30"] },
-  { name: "할아버지 생신 (음 8.26)", icon: "🎂", dates: ["2026-10-06", "2027-09-26", "2028-10-14"] },
-  { name: "어버이날", icon: "💐", fixed: "05-08" },
-  { name: "양일초 종업식·방학식 (조기하교)", icon: "🏫", dates: ["2026-12-31"] },
-  { name: "신정 · 겨울방학 시작", icon: "☃️", dates: ["2027-01-01"] },
-  { name: "설날 연휴", icon: "🧧", dates: ["2027-02-06", "2028-01-26"] },
-  { name: "어린이날", icon: "🎈", fixed: "05-05" },
-  { name: "추석 연휴", icon: "🌕", dates: ["2027-09-14", "2028-10-02"] },
-  { name: "크리스마스", icon: "🎄", fixed: "12-25" }
+  { name: "할머니 생신 (음 11.18)", icon: "🎂", kid: true, dates: ["2026-12-26", "2027-12-15", "2029-01-02"] },
+  { name: "외할아버지 생신 (음 1.25)", icon: "🎂", kid: true, dates: ["2026-03-13", "2027-03-03", "2028-02-20"] },
+  { name: "외할머니 생신 (음 3.5)", icon: "🎂", kid: true, dates: ["2026-04-21", "2027-04-11", "2028-03-30"] },
+  { name: "할아버지 생신 (음 8.26)", icon: "🎂", kid: true, dates: ["2026-10-06", "2027-09-26", "2028-10-14"] },
+  { name: "어버이날", icon: "💐", kid: true, fixed: "05-08" },
+  { name: "양일초 종업식·방학식 (조기하교)", icon: "🏫", kid: false, dates: ["2026-12-31"] },
+  { name: "신정 · 겨울방학 시작", icon: "☃️", kid: false, dates: ["2027-01-01"] },
+  { name: "설날 연휴", icon: "🧧", kid: false, dates: ["2027-02-06", "2028-01-26"] },
+  { name: "어린이날", icon: "🎈", kid: false, fixed: "05-05" },
+  { name: "추석 연휴", icon: "🌕", kid: false, dates: ["2027-09-14", "2028-10-02"] },
+  { name: "크리스마스", icon: "🎄", kid: false, fixed: "12-25" }
 ];
 
 function getUpcomingEvents() {
@@ -1857,7 +1857,7 @@ function getUpcomingEvents() {
     if (next < todayMidnight) next = new Date(now.getFullYear() + 1, parts[1] - 1, parts[2]);
     const diff = Math.round((next - todayMidnight) / 86400000);
     const ds = next.getFullYear() + "-" + String(next.getMonth() + 1).padStart(2, "0") + "-" + String(next.getDate()).padStart(2, "0");
-    list.push({ name: m.name + " 생일", icon: "🎂", diff, dateStr: ds });
+    list.push({ name: m.name + " 생일", icon: "🎂", kid: true, diff, dateStr: ds });
   }
   for (const ev of SPECIAL_SOLAR_EVENTS) {
     let bestD = null;
@@ -1876,7 +1876,7 @@ function getUpcomingEvents() {
     if (bestD) {
       const diff = Math.round((bestD - todayMidnight) / 86400000);
       const ds = bestD.getFullYear() + "-" + String(bestD.getMonth() + 1).padStart(2, "0") + "-" + String(bestD.getDate()).padStart(2, "0");
-      list.push({ name: ev.name, icon: ev.icon || "🎉", diff, dateStr: ds });
+      list.push({ name: ev.name, icon: ev.icon || "🎉", kid: Boolean(ev.kid), diff, dateStr: ds });
     }
   }
   list.sort((a, b) => a.diff - b.diff);
@@ -1890,7 +1890,8 @@ function calcNextBday() {
 function checkSpecialEventAlarms() {
   if (!alarmEnabled) return;
   const today = todayStr();
-  getUpcomingEvents().forEach(ev => {
+  const isKid = isKidLockedMode();
+  getUpcomingEvents().filter(ev => !isKid || ev.kid).forEach(ev => {
     if (ev.diff === 7 || ev.diff === 3 || ev.diff === 1 || ev.diff === 0) {
       const k = "ev_" + today + "_" + ev.name;
       if (!alarmNotified[k]) {
@@ -3302,6 +3303,14 @@ function renderEventsTab(root) {
     tBadge.textContent = ev.dateStr + " (" + (ev.diff === 0 ? "🎉 오늘!" : "D-" + ev.diff) + ")";
     top.append(tName, tBadge);
     card.appendChild(top);
+
+    if (ev.diff > 7) {
+      card.style.padding = "10px 12px";
+      card.style.marginBottom = "6px";
+      top.style.marginBottom = "0";
+      root.appendChild(card);
+      return;
+    }
 
     const celKey = "fq_cel_" + curYear + "_" + ev.name + "_" + senderMember.id;
     const already = cloudGet(celKey);
