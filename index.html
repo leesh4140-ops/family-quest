@@ -1323,7 +1323,35 @@ function applyRemoteSnapshot(data) {
     }
   }
   if (changed && typeof render === "function") {
-    render();
+    
+const APP_VERSION = "1798025354";
+async function checkAppUpdate() {
+  try {
+    const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.v && data.v !== APP_VERSION) {
+      if (navigator.serviceWorker) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.update()));
+      }
+      window.location.reload();
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkAppUpdate();
+});
+setInterval(checkAppUpdate, 60000);
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (ev) => {
+    if (ev.data && ev.data.type === "SW_UPDATED" && ev.data.v !== APP_VERSION) {
+      window.location.reload();
+    }
+  });
+}
+
+render();
   }
 }
 
