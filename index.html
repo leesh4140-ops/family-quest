@@ -1255,9 +1255,12 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
         <span class="muted" style="font-family:Pretendard;font-size:11px;">🔒 PIN · 전체 보기/관리</span>
       </button>
     </div>
-    <button type="button" class="btn btn-soft" style="width:100%;" data-login-role="grandparents">
-      👵👴 할머니 · 할아버지 · 외가 (모두 보기)
-    </button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+      <button type="button" class="btn btn-soft" style="font-size:12.5px;padding:8px 6px;" data-login-role="grandpa">👴 친할아버지</button>
+      <button type="button" class="btn btn-soft" style="font-size:12.5px;padding:8px 6px;" data-login-role="grandma">👵 친할머니</button>
+      <button type="button" class="btn btn-soft" style="font-size:12.5px;padding:8px 6px;" data-login-role="mgrandpa">👴 외할아버지</button>
+      <button type="button" class="btn btn-soft" style="font-size:12.5px;padding:8px 6px;" data-login-role="mgrandma">👵 외할머니</button>
+    </div>
     <div id="loginPinArea" style="display:none;margin-top:12px;text-align:left;">
       <div class="muted" style="margin-bottom:6px;font-weight:700;">🔒 엄마·아빠 확인 비밀번호(PIN) 4자리를 입력해 주세요</div>
       <div style="display:flex;gap:8px;">
@@ -1340,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798026450";
+const APP_VERSION = "1798026510";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1718,7 +1721,7 @@ function recordLoginLog(role, actionLabel) {
   const names = {
     woori: "이우리(딸)", eunwoo: "이은우(아들)",
     mom: "이재림(엄마)", dad: "이성환(아빠)",
-    grandpa: "할아버지", grandma: "할머니",
+    grandpa: "친할아버지", grandma: "친할머니",
     mgrandpa: "외할아버지", mgrandma: "외할머니"
   };
   const logs = getLoginLogs();
@@ -3030,7 +3033,8 @@ function renderEventsTab(root) {
   root.appendChild(info);
 
   const senderId = isKidLockedMode() ? deviceRole : selectedChild;
-  const senderMember = MEMBERS.find(x => x.id === senderId) || { id: senderId, name: "가족" };
+  const gpNames = { grandpa: "친할아버지", grandma: "친할머니", mgrandpa: "외할아버지", mgrandma: "외할머니" };
+  const senderMember = MEMBERS.find(x => x.id === senderId) || { id: senderId, name: gpNames[deviceRole] || "가족" };
   const curYear = String(new Date().getFullYear());
 
   getUpcomingEvents().forEach(ev => {
