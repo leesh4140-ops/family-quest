@@ -3422,175 +3422,222 @@ function renderScheduleTab(root) {
     return item.day === schedFilterDay;
   }).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
 
-  if (!allSched.length) {
-    const empty = document.createElement("div");
-    empty.className = "card muted";
-    empty.textContent = "선택한 조건의 일정이 아직 없어요. 아래에서 직접 추가해 보세요!";
-    root.appendChild(empty);
-  } else {
-    allSched.forEach(item => {
-      const m = MEMBERS.find(x => x.id === item.who) || { name: "가족" };
-      const isNow = (schedFilterDay === "today") && (nowHHMM >= item.start && nowHHMM <= (item.end || item.start));
-      const done = isSchedDone(today, item.id);
+  const nowHour = now.getHours();
+  const ttIntro = document.createElement("div");
+  ttIntro.className = "muted";
+  ttIntro.style.marginBottom = "10px";
+  ttIntro.textContent = "⏰ 00:00 ~ 23:59 하루 타임테이블이에요. 아무 시간 칸이나 [+ 적기]를 눌러 내 일정을 채워 보세요!";
+  root.appendChild(ttIntro);
 
-      const slot = document.createElement("div");
-      slot.className = "tt-slot" + (isNow ? " now-slot" : "") + (done ? " done-slot" : "");
+  // 00:00 ~ 23:59 (24 hour slots)
+  for (let h = 0; h < 24; h++) {
+    const hPad = String(h).padStart(2, "0");
+    const slotStart = hPad + ":00";
+    const slotEnd = h === 23 ? "23:59" : (hPad + ":59");
+    const isNowHour = (schedFilterDay === "today" && h === nowHour);
 
-      const tCol = document.createElement("div");
-      tCol.className = "tt-time-col";
-      tCol.innerHTML = "<span>" + item.start + "</span><span style='font-size:12px;color:var(--quiet);'>~ " + (item.end || "") + "</span>";
-
-      const body = document.createElement("div");
-      body.className = "tt-body";
-      const tt = document.createElement("div");
-      tt.className = "tt-title";
-      tt.textContent = (done ? "✅ " : "") + "[" + m.name + "] " + item.title;
-
-      const meta = document.createElement("div");
-      meta.className = "tt-meta";
-      if (isNow) {
-        const nb = document.createElement("span");
-        nb.className = "tt-badge-now";
-        nb.textContent = "🟢 지금 이 시간!";
-        meta.appendChild(nb);
-      }
-      const lb = document.createElement("span");
-      lb.className = item.locked ? "tt-badge-lock" : "tt-badge-self";
-      lb.textContent = item.locked ? "🔒 부모 고정" : "✏️ 직접 등록";
-      meta.appendChild(lb);
-
-      const pl = document.createElement("span");
-      pl.textContent = "📍 " + (item.place || "집") + " · " + item.day;
-      meta.appendChild(pl);
-      body.append(tt, meta);
-
-      const acts = document.createElement("div");
-      acts.style.display = "flex";
-      acts.style.flexDirection = "column";
-      acts.style.gap = "4px";
-      acts.style.justifyContent = "center";
-
-      const chkBtn = document.createElement("button");
-      chkBtn.type = "button";
-      chkBtn.className = "q-mini-btn" + (done ? " has-photo" : "");
-      chkBtn.textContent = done ? "완료됨" : "완료(+5⭐)";
-      chkBtn.addEventListener("click", (ev) => toggleSchedDone(today, item, ev));
-      acts.appendChild(chkBtn);
-
-      if (!item.locked || parentUnlocked) {
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "q-mini-btn";
-        delBtn.textContent = "삭제";
-        delBtn.addEventListener("click", () => {
-          const next = getSchedules().filter(x => x.id !== item.id);
-          writeJson("fq_schedules_list", next);
-          showToast("일정을 삭제했어요.");
-          render();
-        });
-        acts.appendChild(delBtn);
-      }
-
-      slot.append(tCol, body, acts);
-      root.appendChild(slot);
+    const slotItems = allSched.filter(item => {
+      const sh = Number((item.start || "00:00").split(":")[0]);
+      const eh = Number((item.end || item.start || "00:00").split(":")[0]);
+      const em = Number((item.end || item.start || "00:00").split(":")[1] || 0);
+      if (sh === h) return true;
+      if (sh < h && (eh > h || (eh === h && em > 0))) return true;
+      return false;
     });
-  }
 
-  // ---- Add Schedule Form (Kids & Parents can both add!) ----
-  const addCard = document.createElement("div");
-  addCard.className = "card";
-  addCard.style.marginTop = "14px";
-  const aTitle = document.createElement("h3");
-  aTitle.className = "section-title";
-  aTitle.style.fontSize = "17px";
-  aTitle.style.marginBottom = "8px";
-  aTitle.textContent = "✏️ 새 일정 · 내 시간표 직접 추가하기";
+    const row = document.createElement("div");
+    row.className = "tt-slot" + (isNowHour ? " now-slot" : "");
+    row.style.alignItems = "flex-start";
 
-  const form = document.createElement("div");
-  form.className = "form-grid";
+    const tCol = document.createElement("div");
+    tCol.className = "tt-time-col";
+    tCol.style.minWidth = "66px";
+    tCol.innerHTML = "<span>" + slotStart + "</span><span style='font-size:11px;color:var(--quiet);'>~ " + slotEnd + "</span>" +
+      (isNowHour ? "<span class='tt-badge-now' style='margin-top:4px;text-align:center;'>🟢 지금</span>" : "");
 
-  const row1 = document.createElement("div");
-  row1.className = "form-row";
-  const selWho = document.createElement("select");
-  selWho.className = "select";
-  MEMBERS.forEach(m => {
-    const o = document.createElement("option");
-    o.value = m.id;
-    o.textContent = m.name;
-    if (m.id === activeMember) o.selected = true;
-    selWho.appendChild(o);
-  });
-  const selDay = document.createElement("select");
-  selDay.className = "select";
-  ["매일", "평일", "주말", today, "월", "화", "수", "목", "금", "토", "일"].forEach(d => {
-    const o = document.createElement("option");
-    o.value = d;
-    o.textContent = d === today ? ("오늘(" + today + ")") : d;
-    selDay.appendChild(o);
-  });
-  row1.append(selWho, selDay);
+    const body = document.createElement("div");
+    body.className = "tt-body";
 
-  const row2 = document.createElement("div");
-  row2.className = "form-row";
-  const inpStart = document.createElement("input");
-  inpStart.type = "time";
-  inpStart.className = "input";
-  inpStart.value = "16:00";
-  const inpEnd = document.createElement("input");
-  inpEnd.type = "time";
-  inpEnd.className = "input";
-  inpEnd.value = "17:00";
-  row2.append(inpStart, inpEnd);
+    if (!slotItems.length) {
+      const emptyTxt = document.createElement("div");
+      emptyTxt.className = "muted";
+      emptyTxt.style.padding = "4px 0";
+      emptyTxt.textContent = (h < 7 || h >= 22) ? "🌙 쉬는 · 잠자는 시간" : "비어 있는 시간";
+      body.appendChild(emptyTxt);
+    } else {
+      slotItems.forEach(item => {
+        const m = MEMBERS.find(x => x.id === item.who) || { name: "가족" };
+        const done = isSchedDone(today, item.id);
+        const itemBox = document.createElement("div");
+        itemBox.style.padding = "6px 8px";
+        itemBox.style.marginBottom = "5px";
+        itemBox.style.borderRadius = "12px";
+        itemBox.style.background = done ? "#F3F4F6" : "var(--surface-soft)";
+        itemBox.style.opacity = done ? "0.65" : "1";
 
-  const inpTitle = document.createElement("input");
-  inpTitle.className = "input";
-  inpTitle.placeholder = "무엇을 하나요? (예: 태권도 학원, 숙제하기)";
-  const inpPlace = document.createElement("input");
-  inpPlace.className = "input";
-  inpPlace.placeholder = "어디서 하나요? (예: 집, 태권도장, 학교)";
+        const topLine = document.createElement("div");
+        topLine.style.display = "flex";
+        topLine.style.justifyContent = "space-between";
+        topLine.style.alignItems = "center";
+        topLine.style.gap = "6px";
+        topLine.style.flexWrap = "wrap";
 
-  let lockChk = null;
-  if (parentUnlocked) {
-    const lbl = document.createElement("label");
-    lbl.style.fontSize = "13px";
-    lbl.style.fontWeight = "700";
-    lbl.style.display = "flex";
-    lbl.style.alignItems = "center";
-    lbl.style.gap = "6px";
-    lockChk = document.createElement("input");
-    lockChk.type = "checkbox";
-    lockChk.checked = true;
-    lbl.append(lockChk, document.createTextNode("🔒 부모 고정 일정으로 등록 (아이는 삭제 불가)"));
-    form.append(row1, row2, inpTitle, inpPlace, lbl);
-  } else {
-    form.append(row1, row2, inpTitle, inpPlace);
-  }
+        const tt = document.createElement("div");
+        tt.className = "tt-title";
+        tt.style.fontSize = "14px";
+        tt.textContent = (done ? "✅ " : "") + "[" + m.name + "] " + item.title;
 
-  const addBtn = document.createElement("button");
-  addBtn.type = "button";
-  addBtn.className = "btn btn-primary";
-  addBtn.textContent = "📅 시간표에 추가하기";
-  addBtn.addEventListener("click", () => {
-    const t = inpTitle.value.trim();
-    if (!t) { showToast("일정 내용을 적어 주세요!"); return; }
-    const list = getSchedules();
-    list.push({
-      id: "sc_" + Date.now(),
-      who: selWho.value,
-      day: selDay.value,
-      start: inpStart.value || "15:00",
-      end: inpEnd.value || "16:00",
-      title: t,
-      place: inpPlace.value.trim() || "집",
-      locked: lockChk ? lockChk.checked : false
+        const btnWrap = document.createElement("div");
+        btnWrap.className = "pill-row";
+        const chkBtn = document.createElement("button");
+        chkBtn.type = "button";
+        chkBtn.className = "q-mini-btn" + (done ? " has-photo" : "");
+        chkBtn.textContent = done ? "완료됨" : "완료(+5⭐)";
+        chkBtn.addEventListener("click", (ev) => toggleSchedDone(today, item, ev));
+        btnWrap.appendChild(chkBtn);
+
+        if (!item.locked || parentUnlocked) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "q-mini-btn";
+          delBtn.textContent = "삭제";
+          delBtn.addEventListener("click", () => {
+            writeJson("fq_schedules_list", getSchedules().filter(x => x.id !== item.id));
+            showToast("일정을 삭제했어요.");
+            render();
+          });
+          btnWrap.appendChild(delBtn);
+        }
+        topLine.append(tt, btnWrap);
+
+        const meta = document.createElement("div");
+        meta.className = "tt-meta";
+        const lb = document.createElement("span");
+        lb.className = item.locked ? "tt-badge-lock" : "tt-badge-self";
+        lb.textContent = item.locked ? "🔒 부모 고정" : "✏️ 직접 등록";
+        const tm = document.createElement("span");
+        tm.textContent = "⏰ " + item.start + "~" + (item.end || "") + " · 📍 " + (item.place || "집") + " (" + item.day + ")";
+        meta.append(lb, tm);
+
+        itemBox.append(topLine, meta);
+        body.appendChild(itemBox);
+      });
+    }
+
+    // Inline quick-add form for this hour slot
+    const quickBox = document.createElement("div");
+    quickBox.style.display = "none";
+    quickBox.style.marginTop = "8px";
+    quickBox.style.padding = "10px";
+    quickBox.style.borderRadius = "12px";
+    quickBox.style.background = "#FFFBEB";
+    quickBox.style.border = "1.5px solid #FDE68A";
+
+    const qRow = document.createElement("div");
+    qRow.className = "form-grid";
+
+    const qWho = document.createElement("select");
+    qWho.className = "select";
+    if (isKidLockedMode()) {
+      const m = MEMBERS.find(x => x.id === deviceRole);
+      const o = document.createElement("option");
+      o.value = deviceRole;
+      o.textContent = m ? m.name : deviceRole;
+      qWho.appendChild(o);
+    } else {
+      MEMBERS.forEach(m => {
+        const o = document.createElement("option");
+        o.value = m.id;
+        o.textContent = m.name;
+        if (m.id === activeMember) o.selected = true;
+        qWho.appendChild(o);
+      });
+    }
+
+    const qDay = document.createElement("select");
+    qDay.className = "select";
+    [today, "매일", "평일", "주말", "월", "화", "수", "목", "금", "토", "일"].forEach(d => {
+      const o = document.createElement("option");
+      o.value = d;
+      o.textContent = d === today ? ("오늘(" + today + ")") : d;
+      qDay.appendChild(o);
     });
-    writeJson("fq_schedules_list", list);
-    showToast("📅 시간표에 추가됐어요!");
-    render();
-  });
-  form.appendChild(addBtn);
-  addCard.append(aTitle, form);
-  root.appendChild(addCard);
+
+    const qTimeRow = document.createElement("div");
+    qTimeRow.className = "form-row";
+    const qStart = document.createElement("input");
+    qStart.type = "time";
+    qStart.className = "input";
+    qStart.value = slotStart;
+    const qEnd = document.createElement("input");
+    qEnd.type = "time";
+    qEnd.className = "input";
+    qEnd.value = slotEnd;
+    qTimeRow.append(qStart, qEnd);
+
+    const qTitle = document.createElement("input");
+    qTitle.className = "input";
+    qTitle.placeholder = hPad + "시에 뭐 할까요? (예: 숙제, 책 읽기, 태권도)";
+    const qPlace = document.createElement("input");
+    qPlace.className = "input";
+    qPlace.placeholder = "장소 (예: 집, 학원)";
+
+    let qLock = null;
+    if (parentUnlocked) {
+      const lbl = document.createElement("label");
+      lbl.style.fontSize = "12px";
+      lbl.style.fontWeight = "700";
+      lbl.style.display = "flex";
+      lbl.style.alignItems = "center";
+      lbl.style.gap = "6px";
+      qLock = document.createElement("input");
+      qLock.type = "checkbox";
+      qLock.checked = true;
+      lbl.append(qLock, document.createTextNode("🔒 부모 고정 일정"));
+      qRow.append(qWho, qDay, qTimeRow, qTitle, qPlace, lbl);
+    } else {
+      qRow.append(qWho, qDay, qTimeRow, qTitle, qPlace);
+    }
+
+    const qSave = document.createElement("button");
+    qSave.type = "button";
+    qSave.className = "btn btn-primary";
+    qSave.textContent = "💾 이 시간에 저장하기";
+    qSave.addEventListener("click", () => {
+      const txt = qTitle.value.trim();
+      if (!txt) { showToast("할 일을 적어 주세요!"); return; }
+      const list = getSchedules();
+      list.push({
+        id: "sc_" + Date.now(),
+        who: qWho.value,
+        day: qDay.value,
+        start: qStart.value || slotStart,
+        end: qEnd.value || slotEnd,
+        title: txt,
+        place: qPlace.value.trim() || "집",
+        locked: qLock ? qLock.checked : false
+      });
+      writeJson("fq_schedules_list", list);
+      showToast("📅 " + (qStart.value || slotStart) + " 시간표에 등록됐어요!");
+      render();
+    });
+    qRow.appendChild(qSave);
+    quickBox.appendChild(qRow);
+    body.appendChild(quickBox);
+
+    const addSlotBtn = document.createElement("button");
+    addSlotBtn.type = "button";
+    addSlotBtn.className = "q-mini-btn";
+    addSlotBtn.style.whiteSpace = "nowrap";
+    addSlotBtn.textContent = "+ 적기";
+    addSlotBtn.addEventListener("click", () => {
+      quickBox.style.display = quickBox.style.display === "none" ? "block" : "none";
+      if (quickBox.style.display === "block") qTitle.focus();
+    });
+
+    row.append(tCol, body, addSlotBtn);
+    root.appendChild(row);
+  }
 }
 
 function render() {
