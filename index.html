@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032099";
+const APP_VERSION = "1798032181";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3776,7 +3776,18 @@ function renderFamilyTab(root) {
           im.src = ph;
           im.className = "q-thumb";
           im.addEventListener("click", () => openPhotoModal(ph));
-          l.appendChild(im);
+          const pDel = document.createElement("button");
+          pDel.type = "button";
+          pDel.className = "q-mini-btn";
+          pDel.style.color = "#DC2626";
+          pDel.style.borderColor = "#FCA5A5";
+          pDel.textContent = "🗑️ 사진 삭제";
+          pDel.addEventListener("click", () => {
+            cloudDel("fq_photo_" + today + "_" + q.id);
+            showToast("인증 사진을 삭제했어요!");
+            render();
+          });
+          l.append(im, pDel);
         }
         const txt = document.createElement("span");
         txt.textContent = kid.name + " · " + q.title + " (+" + q.stars + "⭐)";
