@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798033340";
+const APP_VERSION = "1798033900";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1423,14 +1423,21 @@ async function initCloudSync() {
           applyRemoteSnapshot(msg.data);
         } else if (msg.path && msg.path.length > 1) {
           const key = decodeURIComponent(msg.path.slice(1));
+          let changed = false;
           if (msg.data === null) {
-            delete CLOUD_CACHE[key];
-            try { cloudDel(key); } catch (e) {}
+            if (key in CLOUD_CACHE) { delete CLOUD_CACHE[key]; changed = true; }
+            try { localStorage.removeItem(key); } catch (e) {}
           } else {
-            CLOUD_CACHE[key] = String(msg.data);
-            try { cloudSet(key, String(msg.data)); } catch (e) {}
+            const valStr = typeof msg.data === "string" ? msg.data : JSON.stringify(msg.data);
+            if (CLOUD_CACHE[key] !== valStr) {
+              CLOUD_CACHE[key] = valStr;
+              changed = true;
+            }
+            try { localStorage.setItem(key, valStr); } catch (e) {}
           }
-          if (typeof render === "function") render();
+          const ae = document.activeElement;
+          const isTyping = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA");
+          if (changed && !isTyping && typeof render === "function") render();
         }
         setSyncBadge("🟢 실시간");
       } catch (e) {}
