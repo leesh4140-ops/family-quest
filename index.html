@@ -986,6 +986,42 @@ h1, h2, h3, .title-font {
   border-radius: 16px;
   box-shadow: 0 12px 40px rgba(0,0,0,0.4);
 }
+
+/* Screen Time Summary Card */
+.sc-card {
+  background: var(--surface);
+  border: 2px solid #C4B5FD;
+  border-radius: 22px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.sc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.sc-total {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 20px;
+  color: #6D28D9;
+}
+.sc-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sc-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #F5F3FF;
+  color: #4C1D95;
+  border: 1px solid #DDD6FE;
+}
 </style>
 </head>
 <body>
@@ -1745,6 +1781,39 @@ function renderQuestsTab(root) {
       switcher.appendChild(b);
     });
     root.appendChild(switcher);
+  }
+
+  // ---- Screen Time Card (Family Link) ----
+  const scData = readJson("fq_screentime_" + kidId, null);
+  if (scData) {
+    const sc = document.createElement("div");
+    sc.className = "sc-card";
+    const sTop = document.createElement("div");
+    sTop.className = "sc-top";
+    const sLbl = document.createElement("div");
+    sLbl.style.fontWeight = "800";
+    sLbl.textContent = "📱 " + kidMember.name + " 오늘 유튜브·게임 사용시간";
+    const sTot = document.createElement("div");
+    sTot.className = "sc-total";
+    sTot.textContent = "총 " + scData.totalMin + "분";
+    sTop.append(sLbl, sTot);
+
+    const sApps = document.createElement("div");
+    sApps.className = "sc-apps";
+    (scData.apps || []).forEach(a => {
+      const p = document.createElement("span");
+      p.className = "sc-pill";
+      p.textContent = (a.icon || "📱") + " " + a.name + " " + a.time;
+      sApps.appendChild(p);
+    });
+
+    const sMeta = document.createElement("div");
+    sMeta.className = "muted";
+    sMeta.style.marginTop = "7px";
+    sMeta.textContent = (scData.limitText || "") + " · 업데이트: " + (scData.date || "");
+
+    sc.append(sTop, sApps, sMeta);
+    root.appendChild(sc);
   }
 
   // ---- Mission Timer Card ----
