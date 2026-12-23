@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027931";
+const APP_VERSION = "1798029704";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1549,6 +1549,22 @@ const DEFAULT_QUESTS = [
     "stars": 10,
     "needPhoto": true,
     "alarmTime": "21:00"
+  },
+  {
+    "id": "q_ew_milkt",
+    "who": "eunwoo",
+    "title": "🥛 밀크티 학습기 오늘 분량 끝내기",
+    "cat": "공부",
+    "stars": 20,
+    "needPhoto": true
+  },
+  {
+    "id": "q_wr_onlyone",
+    "who": "woori",
+    "title": "📱 온리원 학습기 + 오답노트 확인하기",
+    "cat": "공부",
+    "stars": 20,
+    "needPhoto": true
   }
 ];
 
