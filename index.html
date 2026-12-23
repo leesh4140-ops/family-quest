@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798034898";
+const APP_VERSION = "1798034909";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3296,7 +3296,7 @@ function renderGameTab(root) {
     const b1 = document.createElement("button");
     b1.type = "button"; b1.className = "btn btn-primary"; b1.textContent = "▶ 영단어 게임 시작!";
     b1.addEventListener("click", () => {
-      const pool = [...(isWoori ? VOCAB_WOORI : VOCAB_EUNWOO)].sort(() => Math.random() - 0.5).slice(0, 10);
+      const pool = [...VOCAB_EUNWOO, ...VOCAB_WOORI].sort(() => Math.random() - 0.5).slice(0, 10);
       window._engState = { pool, idx: 0, score: 0, combo: 0, done: false };
       window._gameMode = "eng";
       render();
@@ -3378,7 +3378,7 @@ function renderGameTab(root) {
       return;
     }
     const cur = st.pool[st.idx];
-    const allPool = isWoori ? VOCAB_WOORI : VOCAB_EUNWOO;
+    const allPool = [...VOCAB_EUNWOO, ...VOCAB_WOORI];
     const wrongs = allPool.filter(x => x[0] !== cur[0]).sort(() => Math.random() - 0.5).slice(0, 3).map(x => x[1]);
     const choices = [cur[1], ...wrongs].sort(() => Math.random() - 0.5);
 
