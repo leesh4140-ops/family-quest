@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032683";
+const APP_VERSION = "1798032780";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2385,6 +2385,58 @@ function renderQuestsTab(root) {
   const kidMember = MEMBERS.find(x => x.id === kidId);
   const today = todayStr();
   const quests = getQuests().filter(q => q.kid === kidId || q.who === kidId || q.who === "both").sort((a, b) => (getQuestStatus(today, a.id) === "todo" ? 0 : 1) - (getQuestStatus(today, b.id) === "todo" ? 0 : 1));
+
+  // MilkT pending learning / wrong-note alert banner for Eunwoo
+  if (kidId === "eunwoo") {
+    const mt = readJson("fq_milkt_eunwoo", null);
+    if (mt && Array.isArray(mt.items)) {
+      const pendingItems = mt.items.filter(it => it.status !== "학습완료");
+      let hasWrongNote = false;
+      const wnMatch = String(mt.wrongNote || "").match(/(\d+)\s*\/\s*(\d+)/);
+      if (wnMatch && Number(wnMatch[1]) < Number(wnMatch[2])) hasWrongNote = true;
+      if (pendingItems.length > 0 || hasWrongNote) {
+        const alertBox = document.createElement("div");
+        alertBox.style.background = "#FEF2F2";
+        alertBox.style.border = "2px solid #EF4444";
+        alertBox.style.borderRadius = "14px";
+        alertBox.style.padding = "10px 12px";
+        alertBox.style.marginBottom = "10px";
+        alertBox.style.color = "#991B1B";
+
+        const ah = document.createElement("div");
+        ah.style.fontWeight = "900";
+        ah.style.fontSize = "13.5px";
+        ah.style.marginBottom = "4px";
+        ah.textContent = "🔔 밀크T 오늘의 학습이 아직 남았어요! (" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + " 완료)";
+        alertBox.appendChild(ah);
+
+        if (pendingItems.length) {
+          const ap = document.createElement("div");
+          ap.style.fontSize = "12px";
+          ap.style.fontWeight = "700";
+          ap.textContent = "남은 학습: " + pendingItems.map(x => "[" + x.subj + "] " + x.title).join(", ");
+          alertBox.appendChild(ap);
+        }
+        if (hasWrongNote) {
+          const aw = document.createElement("div");
+          aw.style.fontSize = "12px";
+          aw.style.fontWeight = "800";
+          aw.style.marginTop = "2px";
+          aw.textContent = "✏️ 밀크T 오답노트도 아직 남아있어요! (" + mt.wrongNote + ")";
+          alertBox.appendChild(aw);
+        }
+        root.appendChild(alertBox);
+
+        if (!window._milktAlertPlayed) {
+          window._milktAlertPlayed = true;
+          try { playSfx("alarm"); } catch (_) {}
+          if (typeof Notification !== "undefined" && Notification.permission === "granted" && deviceRole === "eunwoo") {
+            try { new Notification("🔔 밀크T 오늘의 학습이 남았어요!", { body: pendingItems.map(x => x.subj + ": " + x.title).join(", ") || "오답노트를 확인해 주세요!" }); } catch (_) {}
+          }
+        }
+      }
+    }
+  }
 
   const head = document.createElement("div");
   head.className = "section-head";
