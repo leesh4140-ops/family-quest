@@ -1197,6 +1197,24 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
 .tab-bar { display: flex !important; overflow-x: auto !important; gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) !important; scrollbar-width: none; }
 .tab-bar::-webkit-scrollbar { display: none; }
 .tab-btn { flex: 0 0 auto !important; min-width: 58px !important; padding: 6px 4px !important; font-size: 10.5px !important; }
+
+@keyframes urgentAlertPulse {
+  0%, 100% {
+    background: #FEE2E2;
+    border-color: #DC2626;
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    background: #FECACA;
+    border-color: #B91C1C;
+    box-shadow: 0 0 18px 4px rgba(239, 68, 68, 0.75);
+    transform: scale(1.01);
+  }
+}
+.urgent-flash-alert {
+  animation: urgentAlertPulse 0.85s ease-in-out infinite;
+}
 </style>
 </head>
 <body>
@@ -1343,7 +1361,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032840";
+const APP_VERSION = "1798032955";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2194,11 +2212,11 @@ function playSfx(type) {
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    const notes = type === "win" ? [523, 659, 784, 1046] : type === "alarm" ? [880, 660, 880, 660] : [587, 880];
+    const notes = type === "win" ? [523, 659, 784, 1046] : type === "warn" ? [980, 720, 980, 720, 980, 720] : type === "alarm" ? [880, 660, 880, 660] : [587, 880];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = type === "alarm" ? "square" : "triangle";
+      osc.type = (type === "alarm" || type === "warn") ? "square" : "triangle";
       osc.frequency.setValueAtTime(freq, now + idx * 0.09);
       gain.gain.setValueAtTime(0.12, now + idx * 0.09);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.18);
@@ -2397,7 +2415,8 @@ function renderQuestsTab(root) {
       const missedDays = Array.isArray(mt.missedDays) ? mt.missedDays : [];
       if (pendingItems.length > 0 || hasWrongNote || missedDays.length > 0) {
         const alertBox = document.createElement("div");
-        alertBox.style.background = "#FEF2F2";
+        alertBox.className = "urgent-flash-alert";
+        alertBox.style.background = "#FEE2E2";
         alertBox.style.border = "2px solid #EF4444";
         alertBox.style.borderRadius = "14px";
         alertBox.style.padding = "10px 12px";
@@ -2408,7 +2427,7 @@ function renderQuestsTab(root) {
         ah.style.fontWeight = "900";
         ah.style.fontSize = "13.5px";
         ah.style.marginBottom = "4px";
-        ah.textContent = "🔔 밀크T 오늘의 학습이 아직 남았어요! (" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + " 완료)";
+        ah.textContent = "🚨 경고! 밀크T 오늘의 학습이 아직 남았어요! (" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + " 완료)";
         alertBox.appendChild(ah);
 
         if (pendingItems.length) {
@@ -2439,7 +2458,9 @@ function renderQuestsTab(root) {
 
         if (!window._milktAlertPlayed) {
           window._milktAlertPlayed = true;
-          try { playSfx("alarm"); } catch (_) {}
+          try { playSfx("warn"); } catch (_) {}
+          const _onceWarn = () => { try { playSfx("warn"); } catch (_) {} };
+          window.addEventListener("pointerdown", _onceWarn, { once: true });
           if (typeof Notification !== "undefined" && Notification.permission === "granted" && deviceRole === "eunwoo") {
             try { new Notification("🔔 밀크T 오늘의 학습이 남았어요!", { body: pendingItems.map(x => x.subj + ": " + x.title).join(", ") || "오답노트를 확인해 주세요!" }); } catch (_) {}
           }
@@ -2463,15 +2484,16 @@ function renderQuestsTab(root) {
   }
   if (pastMissed.length) {
     const pBox = document.createElement("div");
-    pBox.style.background = "#FFFBEB";
-    pBox.style.border = "2px solid #F59E0B";
+    pBox.className = "urgent-flash-alert";
+    pBox.style.background = "#FEE2E2";
+    pBox.style.border = "2.5px solid #DC2626";
     pBox.style.borderRadius = "14px";
     pBox.style.padding = "9px 12px";
     pBox.style.marginBottom = "10px";
-    pBox.style.color = "#92400E";
+    pBox.style.color = "#991B1B";
     pBox.style.fontSize = "12px";
     pBox.style.fontWeight = "800";
-    pBox.textContent = "⏰ 밀린 일정 알림: " + pastMissed.join(" · ") + " 아직 안 되어 있어요!";
+    pBox.textContent = "🚨 밀린 일정 경고! " + pastMissed.join(" · ") + " 아직 안 되어 있어요!";
     root.appendChild(pBox);
   }
 
