@@ -1334,7 +1334,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798025927";
+const APP_VERSION = "1798025978";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4226,6 +4226,23 @@ function renderScheduleTab(root) {
   ttCtrl.appendChild(onlyBtn);
   root.appendChild(ttCtrl);
 
+  const isSplitCompare = (!isKidLockedMode() && schedFilterWho === "all");
+  if (isSplitCompare) {
+    const colHdr = document.createElement("div");
+    colHdr.style.display = "grid";
+    colHdr.style.gridTemplateColumns = "56px 1fr 1fr";
+    colHdr.style.gap = "6px";
+    colHdr.style.marginBottom = "6px";
+    colHdr.style.padding = "6px 10px";
+    colHdr.style.background = "#FFF3E0";
+    colHdr.style.borderRadius = "10px";
+    colHdr.style.border = "1.5px solid #FDBA74";
+    colHdr.style.fontWeight = "800";
+    colHdr.style.fontSize = "12.5px";
+    colHdr.innerHTML = "<div style='color:#6B7280;'>시간</div><div style='color:#C2410C;text-align:center;'>🌟 이우리</div><div style='color:#1D4ED8;text-align:center;'>🦕 이은우</div>";
+    root.appendChild(colHdr);
+  }
+
   // 00:00 ~ 23:59 (24 hour slots)
   for (let h = 0; h < 24; h++) {
     const isPastHour = (schedFilterDay === "today" && h < nowHour);
@@ -4265,33 +4282,41 @@ function renderScheduleTab(root) {
       emptyTxt.textContent = (h < 7 || h >= 22) ? "🌙 쉬는 · 잠자는 시간" : "비어 있는 시간";
       body.appendChild(emptyTxt);
     } else {
-      slotItems.forEach(item => {
+      const makeSchedCard = (item, compact) => {
         const m = MEMBERS.find(x => x.id === item.who) || { name: "가족" };
         const done = isSchedDone(today, item.id);
         const itemBox = document.createElement("div");
-        itemBox.style.padding = "6px 8px";
-        itemBox.style.marginBottom = "5px";
-        itemBox.style.borderRadius = "12px";
-        itemBox.style.background = done ? "#F3F4F6" : "var(--surface-soft)";
+        itemBox.style.padding = compact ? "6px 7px" : "7px 9px";
+        itemBox.style.marginBottom = "4px";
+        itemBox.style.borderRadius = "10px";
+        const bgCol = done ? "#F3F4F6" : (item.who === "woori" ? "#FFF7ED" : (item.who === "eunwoo" ? "#EFF6FF" : "#F8FAFC"));
+        const bdCol = done ? "#D1D5DB" : (item.who === "woori" ? "#FDBA74" : (item.who === "eunwoo" ? "#93C5FD" : "#CBD5E1"));
+        itemBox.style.background = bgCol;
+        itemBox.style.border = "1px solid " + bdCol;
         itemBox.style.opacity = done ? "0.65" : "1";
-
-        const topLine = document.createElement("div");
-        topLine.style.display = "flex";
-        topLine.style.justifyContent = "space-between";
-        topLine.style.alignItems = "center";
-        topLine.style.gap = "6px";
-        topLine.style.flexWrap = "wrap";
 
         const tt = document.createElement("div");
         tt.className = "tt-title";
-        tt.style.fontSize = "14px";
-        tt.textContent = (done ? "✅ " : "") + "[" + m.name + "] " + item.title;
+        tt.style.fontSize = compact ? "12.5px" : "13.5px";
+        tt.style.lineHeight = "1.35";
+        tt.textContent = (done ? "✅ " : "") + (compact ? "" : "[" + m.name + "] ") + item.title;
+
+        const tm = document.createElement("div");
+        tm.style.fontSize = "11px";
+        tm.style.color = "#4B5563";
+        tm.style.marginTop = "2px";
+        tm.textContent = item.start + "~" + (item.end || "") + (item.place ? " · " + item.place : "");
 
         const btnWrap = document.createElement("div");
-        btnWrap.className = "pill-row";
+        btnWrap.style.display = "flex";
+        btnWrap.style.gap = "4px";
+        btnWrap.style.marginTop = "4px";
+        btnWrap.style.flexWrap = "wrap";
         const chkBtn = document.createElement("button");
         chkBtn.type = "button";
         chkBtn.className = "q-mini-btn" + (done ? " has-photo" : "");
+        chkBtn.style.fontSize = "10.5px";
+        chkBtn.style.padding = "2px 6px";
         chkBtn.textContent = done ? "완료됨" : "완료(+5⭐)";
         chkBtn.addEventListener("click", (ev) => toggleSchedDone(today, item, ev));
         btnWrap.appendChild(chkBtn);
@@ -4300,6 +4325,8 @@ function renderScheduleTab(root) {
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "q-mini-btn";
+          delBtn.style.fontSize = "10.5px";
+          delBtn.style.padding = "2px 6px";
           delBtn.textContent = "삭제";
           delBtn.addEventListener("click", () => {
             writeJson("fq_schedules_list", getSchedules().filter(x => x.id !== item.id));
@@ -4308,20 +4335,52 @@ function renderScheduleTab(root) {
           });
           btnWrap.appendChild(delBtn);
         }
-        topLine.append(tt, btnWrap);
+        itemBox.append(tt, tm, btnWrap);
+        return itemBox;
+      };
 
-        const meta = document.createElement("div");
-        meta.className = "tt-meta";
-        const lb = document.createElement("span");
-        lb.className = item.locked ? "tt-badge-lock" : "tt-badge-self";
-        lb.textContent = item.locked ? "🔒 부모 고정" : "✏️ 직접 등록";
-        const tm = document.createElement("span");
-        tm.textContent = "⏰ " + item.start + "~" + (item.end || "") + " · 📍 " + (item.place || "집") + " (" + item.day + ")";
-        meta.append(lb, tm);
+      if (isSplitCompare) {
+        const wooriItems = slotItems.filter(x => x.who === "woori" || x.who === "all");
+        const eunwooItems = slotItems.filter(x => x.who === "eunwoo" || x.who === "all");
+        const parentItems = slotItems.filter(x => x.who === "mom" || x.who === "dad");
 
-        itemBox.append(topLine, meta);
-        body.appendChild(itemBox);
-      });
+        const grid = document.createElement("div");
+        grid.style.display = "grid";
+        grid.style.gridTemplateColumns = "1fr 1fr";
+        grid.style.gap = "6px";
+
+        const colW = document.createElement("div");
+        if (!wooriItems.length) {
+          const emp = document.createElement("div");
+          emp.className = "muted";
+          emp.style.fontSize = "11px";
+          emp.style.textAlign = "center";
+          emp.style.padding = "8px 0";
+          emp.textContent = "—";
+          colW.appendChild(emp);
+        } else {
+          wooriItems.forEach(it => colW.appendChild(makeSchedCard(it, true)));
+        }
+
+        const colE = document.createElement("div");
+        if (!eunwooItems.length) {
+          const emp = document.createElement("div");
+          emp.className = "muted";
+          emp.style.fontSize = "11px";
+          emp.style.textAlign = "center";
+          emp.style.padding = "8px 0";
+          emp.textContent = "—";
+          colE.appendChild(emp);
+        } else {
+          eunwooItems.forEach(it => colE.appendChild(makeSchedCard(it, true)));
+        }
+
+        grid.append(colW, colE);
+        body.appendChild(grid);
+        parentItems.forEach(it => body.appendChild(makeSchedCard(it, false)));
+      } else {
+        slotItems.forEach(it => body.appendChild(makeSchedCard(it, false)));
+      }
     }
 
     // Inline quick-add form for this hour slot
