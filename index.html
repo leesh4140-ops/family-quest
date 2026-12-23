@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798035596";
+const APP_VERSION = "1798035730";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4171,14 +4171,41 @@ function renderEventsTab(root) {
   head.className = "section-head";
   const h2 = document.createElement("h2");
   h2.className = "section-title";
-  h2.textContent = "🎂 우리 가족 기념일 · 음력 생신";
+  h2.textContent = "🎂 기념일 · 체크 일정";
   head.appendChild(h2);
   root.appendChild(head);
+
+  const isKidEv = isKidLockedMode();
+  if (!window._evSubTab) window._evSubTab = "bday";
+  if (isKidEv) window._evSubTab = "bday";
+
+  if (!isKidEv) {
+    const subRow = document.createElement("div");
+    subRow.style.display = "grid";
+    subRow.style.gridTemplateColumns = "1fr 1fr";
+    subRow.style.gap = "8px";
+    subRow.style.marginBottom = "10px";
+    [
+      { id: "bday", label: "🎂 생일 · 어버이날" },
+      { id: "sched", label: "📌 체크 일정 (방학·등교)" }
+    ].forEach(t => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn " + (window._evSubTab === t.id ? "btn-primary" : "btn-soft");
+      b.style.fontWeight = "800";
+      b.textContent = t.label;
+      b.addEventListener("click", () => { window._evSubTab = t.id; render(); });
+      subRow.appendChild(b);
+    });
+    root.appendChild(subRow);
+  }
 
   const info = document.createElement("div");
   info.className = "muted";
   info.style.marginBottom = "10px";
-  info.textContent = "🔔 7일 전·3일 전·전날·당일에 자동 알람이 울려요! 아래에서 축하 메시지를 보내면 가족톡에 올라가고 +20⭐ 점수를 받아요!";
+  info.textContent = window._evSubTab === "bday"
+    ? "🔔 생일 7일 전·3일 전·전날·당일에 자동 알람이 울려요! 축하 메시지를 보내면 +20⭐!"
+    : "🏫 양일초 방학·새학기 등교일·명절·공휴일 등 챙겨야 할 일정이에요!";
   root.appendChild(info);
 
   const senderId = isKidLockedMode() ? deviceRole : (deviceRole || activeMember);
@@ -4186,8 +4213,10 @@ function renderEventsTab(root) {
   const senderMember = MEMBERS.find(x => x.id === senderId) || { id: senderId, name: gpNames[deviceRole] || "가족" };
   const curYear = String(new Date().getFullYear());
 
-  const isKidEv = isKidLockedMode();
-  getUpcomingEvents().filter(ev => !isKidEv || ev.kid).forEach(ev => {
+  getUpcomingEvents().filter(ev => {
+    if (isKidEv) return ev.kid;
+    return window._evSubTab === "bday" ? ev.kid : !ev.kid;
+  }).forEach(ev => {
     const card = document.createElement("div");
     card.className = "parent-card";
     card.style.marginBottom = "10px";
