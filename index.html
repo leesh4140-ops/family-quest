@@ -1340,7 +1340,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798026437";
+const APP_VERSION = "1798026450";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4638,7 +4638,11 @@ function render() {
   renderHeader();
   renderHero();
 
+  if (isKidLockedMode() && activeTab === "report") activeTab = "quests";
   document.querySelectorAll(".tab-btn").forEach(btn => {
+    if (btn.dataset.tab === "report") {
+      btn.style.display = isKidLockedMode() ? "none" : "flex";
+    }
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
   });
 
