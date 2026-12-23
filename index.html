@@ -1240,6 +1240,7 @@ html, body { background: #FFF9EF !important; color: #1F2937 !important; }
   <button class="tab-btn" data-tab="schedule"><span class="tab-ic">📅</span><span>일정</span></button>
   <button class="tab-btn" data-tab="hiclass"><span class="tab-ic">🏫</span><span>학교</span></button>
   <button class="tab-btn" data-tab="shop"><span class="tab-ic">🎁</span><span>보상상점</span></button>
+  <button class="tab-btn" data-tab="game"><span class="tab-ic">🎮</span><span>게임</span></button>
   <button class="tab-btn" data-tab="daily_report"><span class="tab-ic">📋</span><span>일간</span></button>
   <button class="tab-btn" data-tab="report"><span class="tab-ic">📊</span><span>주간</span></button>
   <button class="tab-btn" data-tab="events"><span class="tab-ic">🎂</span><span>기념일</span></button>
@@ -1361,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798034761";
+const APP_VERSION = "1798034871";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3233,6 +3234,247 @@ function renderShopTab(root) {
 }
 
 
+
+
+const VOCAB_EUNWOO = [
+  ["apple","사과"],["banana","바나나"],["school","학교"],["pencil","연필"],["friend","친구"],
+  ["happy","행복한"],["morning","아침"],["family","가족"],["rabbit","토끼"],["monkey","원숭이"],
+  ["tiger","호랑이"],["water","물"],["bread","빵"],["book","책"],["desk","책상"],
+  ["chair","의자"],["flower","꽃"],["cloud","구름"],["rain","비"],["snow","눈"],
+  ["dog","강아지"],["cat","고양이"],["bird","새"],["fish","물고기"],["star","별"]
+];
+const VOCAB_WOORI = [
+  ["library","도서관"],["science","과학"],["weather","날씨"],["breakfast","아침식사"],["favorite","가장 좋아하는"],
+  ["hospital","병원"],["practice","연습하다"],["mountain","산"],["tomorrow","내일"],["believe","믿다"],
+  ["remember","기억하다"],["important","중요한"],["different","다른"],["exciting","신나는"],["healthy","건강한"],
+  ["holiday","휴일"],["question","질문"],["answer","정답"],["kitchen","부엌"],["airport","공항"],
+  ["museum","박물관"],["concert","콘서트"],["present","선물"],["promise","약속"],["uniform","교복·유니폼"]
+];
+
+function speakEnglish(word) {
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = "en-US";
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (_) {}
+}
+
+function renderGameTab(root) {
+  const kidId = (deviceRole === "woori" || deviceRole === "eunwoo") ? deviceRole : activeMember;
+  const isWoori = (kidId === "woori");
+  const head = document.createElement("div");
+  head.className = "section-head";
+  const h2 = document.createElement("h2");
+  h2.className = "section-title";
+  h2.textContent = "🎮 두뇌 쑥쑥 학습 게임";
+  head.appendChild(h2);
+  root.appendChild(head);
+
+  if (!window._gameMode) window._gameMode = "menu";
+
+  const bestEng = Number(cloudGet("fq_best_eng_" + kidId) || 0);
+  const bestMath = Number(cloudGet("fq_best_math_" + kidId) || 0);
+
+  if (window._gameMode === "menu") {
+    const info = document.createElement("div");
+    info.className = "muted";
+    info.style.marginBottom = "10px";
+    info.textContent = (isWoori ? "🌟 초4 우리" : "🦕 초2 은우") + " 맞춤 문제! 하루 1번 게임 클리어(80점↑) 시 +5⭐ 보너스!";
+    root.appendChild(info);
+
+    const g1 = document.createElement("div");
+    g1.className = "parent-card";
+    g1.style.marginBottom = "10px";
+    g1.style.border = "2px solid #93C5FD";
+    g1.style.background = "#EFF6FF";
+    g1.innerHTML = "<div style='font-weight:900;font-size:16px;color:#1E3A8A;margin-bottom:4px;'>🔤 영어 단어 맞추기 (10문제)</div>" +
+      "<div style='font-size:12.5px;color:#475569;margin-bottom:8px;'>발음을 듣고 뜻을 골라요! · 🏆 내 최고점: <b>" + bestEng + "점</b></div>";
+    const b1 = document.createElement("button");
+    b1.type = "button"; b1.className = "btn btn-primary"; b1.textContent = "▶ 영단어 게임 시작!";
+    b1.addEventListener("click", () => {
+      const pool = [...(isWoori ? VOCAB_WOORI : VOCAB_EUNWOO)].sort(() => Math.random() - 0.5).slice(0, 10);
+      window._engState = { pool, idx: 0, score: 0, combo: 0, done: false };
+      window._gameMode = "eng";
+      render();
+    });
+    g1.appendChild(b1);
+    root.appendChild(g1);
+
+    const g2 = document.createElement("div");
+    g2.className = "parent-card";
+    g2.style.border = "2px solid #FDBA74";
+    g2.style.background = "#FFF7ED";
+    g2.innerHTML = "<div style='font-weight:900;font-size:16px;color:#9A3412;margin-bottom:4px;'>⚡ 두뇌 번쩍 암산·구구단 (10문제)</div>" +
+      "<div style='font-size:12.5px;color:#475569;margin-bottom:8px;'>" + (isWoori ? "곱셈·나눗셈·혼합 계산!" : "구구단·덧셈·뺄셈!") + " · 🏆 내 최고점: <b>" + bestMath + "점</b></div>";
+    const b2 = document.createElement("button");
+    b2.type = "button"; b2.className = "btn btn-primary"; b2.textContent = "▶ 암산 게임 시작!";
+    b2.addEventListener("click", () => {
+      const qs = [];
+      for (let i = 0; i < 10; i++) {
+        let qTxt = "", ans = 0;
+        if (!isWoori) {
+          const t = Math.floor(Math.random() * 3);
+          if (t === 0) { const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8); qTxt = a + " × " + b + " = ?"; ans = a * b; }
+          else if (t === 1) { const a = 12 + Math.floor(Math.random() * 40), b = 10 + Math.floor(Math.random() * 30); qTxt = a + " + " + b + " = ?"; ans = a + b; }
+          else { const a = 30 + Math.floor(Math.random() * 50), b = 5 + Math.floor(Math.random() * 25); qTxt = a + " - " + b + " = ?"; ans = a - b; }
+        } else {
+          const t = Math.floor(Math.random() * 3);
+          if (t === 0) { const a = 12 + Math.floor(Math.random() * 18), b = 3 + Math.floor(Math.random() * 7); qTxt = a + " × " + b + " = ?"; ans = a * b; }
+          else if (t === 1) { const b = 3 + Math.floor(Math.random() * 7), ans0 = 6 + Math.floor(Math.random() * 14); qTxt = (b * ans0) + " ÷ " + b + " = ?"; ans = ans0; }
+          else { const a = 25 + Math.floor(Math.random() * 60), b = 15 + Math.floor(Math.random() * 45); qTxt = a + " + " + b + " = ?"; ans = a + b; }
+        }
+        const opts = new Set([ans]);
+        while (opts.size < 4) {
+          const delta = (Math.floor(Math.random() * 9) + 1) * (Math.random() < 0.5 ? 1 : -1);
+          if (ans + delta >= 0) opts.add(ans + delta);
+        }
+        qs.push({ qTxt, ans, opts: [...opts].sort(() => Math.random() - 0.5) });
+      }
+      window._mathState = { qs, idx: 0, score: 0, combo: 0, done: false };
+      window._gameMode = "math";
+      render();
+    });
+    g2.appendChild(b2);
+    root.appendChild(g2);
+    return;
+  }
+
+  const backBtn = document.createElement("button");
+  backBtn.type = "button"; backBtn.className = "btn btn-soft"; backBtn.style.marginBottom = "10px";
+  backBtn.textContent = "◀ 게임 목록으로";
+  backBtn.addEventListener("click", () => { window._gameMode = "menu"; render(); });
+  root.appendChild(backBtn);
+
+  const awardGameBonus = (score) => {
+    if (score < 80) return;
+    const gKey = "fq_game_bonus_" + todayStr() + "_" + kidId;
+    if (!cloudGet(gKey)) {
+      cloudSet(gKey, "1");
+      const p = getProfile(kidId);
+      p.stars += 5; p.xp += 5; saveProfile(kidId, p);
+      addStarLog(kidId, "🎮 학습게임 80점↑ 클리어 보너스", 5);
+      showToast("🎉 80점 돌파! 오늘 학습게임 보너스 +5⭐ 받았어요!");
+    }
+  };
+
+  if (window._gameMode === "eng") {
+    const st = window._engState;
+    const card = document.createElement("div");
+    card.className = "parent-card";
+    if (st.done) {
+      if (st.score > bestEng) cloudSet("fq_best_eng_" + kidId, String(st.score));
+      card.style.textAlign = "center";
+      card.innerHTML = "<div style='font-size:28px;margin-bottom:6px;'>🎉 영단어 퀴즈 끝!</div>" +
+        "<div style='font-size:22px;font-weight:900;color:#1D4ED8;margin-bottom:10px;'>점수: " + st.score + " / 100점</div>";
+      const ag = document.createElement("button");
+      ag.type = "button"; ag.className = "btn btn-primary"; ag.textContent = "🔄 한 판 더 하기";
+      ag.addEventListener("click", () => { window._gameMode = "menu"; render(); });
+      card.appendChild(ag);
+      root.appendChild(card);
+      return;
+    }
+    const cur = st.pool[st.idx];
+    const allPool = isWoori ? VOCAB_WOORI : VOCAB_EUNWOO;
+    const wrongs = allPool.filter(x => x[0] !== cur[0]).sort(() => Math.random() - 0.5).slice(0, 3).map(x => x[1]);
+    const choices = [cur[1], ...wrongs].sort(() => Math.random() - 0.5);
+
+    card.innerHTML = "<div style='display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#64748B;margin-bottom:8px;'><span>문제 " + (st.idx + 1) + " / 10</span><span>점수 " + st.score + "점" + (st.combo >= 2 ? " · 🔥" + st.combo + "콤보" : "") + "</span></div>" +
+      "<div style='text-align:center;font-size:30px;font-weight:900;color:#111827;margin:10px 0;'>" + cur[0] + "</div>";
+
+    const spkBtn = document.createElement("button");
+    spkBtn.type = "button"; spkBtn.className = "btn btn-soft";
+    spkBtn.style.display = "block"; spkBtn.style.margin = "0 auto 12px";
+    spkBtn.textContent = "🔊 발음 듣기";
+    spkBtn.addEventListener("click", () => speakEnglish(cur[0]));
+    card.appendChild(spkBtn);
+
+    const grid = document.createElement("div");
+    grid.style.display = "grid"; grid.style.gridTemplateColumns = "1fr 1fr"; grid.style.gap = "8px";
+    choices.forEach(ch => {
+      const cb = document.createElement("button");
+      cb.type = "button"; cb.className = "btn btn-soft";
+      cb.style.padding = "12px 6px"; cb.style.fontWeight = "800"; cb.style.fontSize = "14px";
+      cb.textContent = ch;
+      cb.addEventListener("click", (ev) => {
+        if (ch === cur[1]) {
+          st.score += 10; st.combo += 1;
+          playSfx("ok");
+          showToast("⭕ 정답! (" + cur[0] + " = " + cur[1] + ")");
+        } else {
+          st.combo = 0;
+          showToast("❌ 아쉬워요! 정답은 '" + cur[1] + "'");
+        }
+        st.idx += 1;
+        if (st.idx >= st.pool.length) {
+          st.done = true;
+          playSfx("win");
+          burstConfetti(ev.clientX, ev.clientY);
+          awardGameBonus(st.score);
+        }
+        render();
+      });
+      grid.appendChild(cb);
+    });
+    card.appendChild(grid);
+    root.appendChild(card);
+    return;
+  }
+
+  if (window._gameMode === "math") {
+    const st = window._mathState;
+    const card = document.createElement("div");
+    card.className = "parent-card";
+    if (st.done) {
+      if (st.score > bestMath) cloudSet("fq_best_math_" + kidId, String(st.score));
+      card.style.textAlign = "center";
+      card.innerHTML = "<div style='font-size:28px;margin-bottom:6px;'>⚡ 암산 챌린지 끝!</div>" +
+        "<div style='font-size:22px;font-weight:900;color:#C2410C;margin-bottom:10px;'>점수: " + st.score + " / 100점</div>";
+      const ag = document.createElement("button");
+      ag.type = "button"; ag.className = "btn btn-primary"; ag.textContent = "🔄 한 판 더 하기";
+      ag.addEventListener("click", () => { window._gameMode = "menu"; render(); });
+      card.appendChild(ag);
+      root.appendChild(card);
+      return;
+    }
+    const cur = st.qs[st.idx];
+    card.innerHTML = "<div style='display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#64748B;margin-bottom:8px;'><span>문제 " + (st.idx + 1) + " / 10</span><span>점수 " + st.score + "점" + (st.combo >= 2 ? " · 🔥" + st.combo + "콤보" : "") + "</span></div>" +
+      "<div style='text-align:center;font-size:30px;font-weight:900;color:#111827;margin:12px 0;'>" + cur.qTxt + "</div>";
+
+    const grid = document.createElement("div");
+    grid.style.display = "grid"; grid.style.gridTemplateColumns = "1fr 1fr"; grid.style.gap = "8px";
+    cur.opts.forEach(opt => {
+      const cb = document.createElement("button");
+      cb.type = "button"; cb.className = "btn btn-soft";
+      cb.style.padding = "12px 6px"; cb.style.fontWeight = "900"; cb.style.fontSize = "16px";
+      cb.textContent = String(opt);
+      cb.addEventListener("click", (ev) => {
+        if (opt === cur.ans) {
+          st.score += 10; st.combo += 1;
+          playSfx("ok");
+          showToast("⭕ 정답!");
+        } else {
+          st.combo = 0;
+          showToast("❌ 정답은 " + cur.ans + "!");
+        }
+        st.idx += 1;
+        if (st.idx >= st.qs.length) {
+          st.done = true;
+          playSfx("win");
+          burstConfetti(ev.clientX, ev.clientY);
+          awardGameBonus(st.score);
+        }
+        render();
+      });
+      grid.appendChild(cb);
+    });
+    card.appendChild(grid);
+    root.appendChild(card);
+  }
+}
 
 function renderDailyReportView(root, cid) {
   if (!window._dailyReportDate) window._dailyReportDate = todayStr();
@@ -5642,11 +5884,11 @@ function render() {
   renderHero();
 
   if (isKidLockedMode() && (activeTab === "report" || activeTab === "daily_report")) activeTab = "quests";
-  if (!isKidLockedMode() && activeTab === "shop") activeTab = "quests";
+  if (!isKidLockedMode() && (activeTab === "shop" || activeTab === "game")) activeTab = "quests";
   document.querySelectorAll(".tab-btn").forEach(btn => {
     if (btn.dataset.tab === "report" || btn.dataset.tab === "daily_report") {
       btn.style.display = isKidLockedMode() ? "none" : "flex";
-    } else if (btn.dataset.tab === "shop") {
+    } else if (btn.dataset.tab === "shop" || btn.dataset.tab === "game") {
       btn.style.display = isKidLockedMode() ? "flex" : "none";
     }
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
@@ -5658,6 +5900,7 @@ function render() {
   else if (activeTab === "schedule") renderScheduleTab(main);
   else if (activeTab === "hiclass") renderHiClassTab(main);
   else if (activeTab === "shop") renderShopTab(main);
+  else if (activeTab === "game") renderGameTab(main);
   else if (activeTab === "daily_report") renderReportTab(main, "daily");
   else if (activeTab === "report") renderReportTab(main, "weekly");
   else if (activeTab === "events") renderEventsTab(main);
