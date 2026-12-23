@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027761";
+const APP_VERSION = "1798027888";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2363,9 +2363,7 @@ function renderQuestsTab(root) {
     const scYt = scAppsList.filter(a => (a.name || "").toLowerCase().includes("youtube")).reduce((acc, a) => acc + (parseInt(a.time, 10) || 0), 0);
     const scGame = scAppsList.filter(a => !(a.name || "").toLowerCase().includes("youtube") && !(a.name || "").toLowerCase().includes("chatgpt") && !(a.name || "").includes("카메라")).reduce((acc, a) => acc + (parseInt(a.time, 10) || 0), 0);
     const warns = [];
-    if ((scData.totalMin || 0) >= 60) warns.push("총 " + scData.totalMin + "분");
-    if (scGame >= 30) warns.push("게임 " + scGame + "분");
-    if (scYt >= 30) warns.push("유튜브 " + scYt + "분");
+    if ((scData.totalMin || 0) > 120) warns.push("총 " + scData.totalMin + "분 (2시간 초과)");
     if (warns.length) {
       sc.style.border = "2px solid #EF4444";
       sc.style.background = "#FEF2F2";
@@ -3104,11 +3102,8 @@ function renderReportTab(root) {
   });
   root.appendChild(kpiGrid);
 
-  if (stData && (totalPhoneMin >= 60 || gameMin >= 30 || ytMin >= 30)) {
-    const warnParts = [];
-    if (totalPhoneMin >= 60) warnParts.push("총 " + totalPhoneMin + "분");
-    if (gameMin >= 30) warnParts.push("게임 " + gameMin + "분");
-    if (ytMin >= 30) warnParts.push("유튜브 " + ytMin + "분");
+  if (stData && totalPhoneMin > 120) {
+    const warnParts = ["총 " + totalPhoneMin + "분 (2시간 초과 · 유튜브 " + ytMin + "분 · 게임 " + gameMin + "분)"];
     const wBox = document.createElement("div");
     wBox.style.background = "#FEF2F2";
     wBox.style.border = "2px solid #EF4444";
@@ -3231,7 +3226,7 @@ function renderReportTab(root) {
     row.style.fontSize = "12px";
     row.style.padding = "5px 0";
     row.style.borderBottom = "1px dashed #E5D4B3";
-    const isHigh = (window._repPeriod === "daily") && (rw.tot >= 60 || rw.gm >= 30 || rw.yt >= 30);
+    const isHigh = (window._repPeriod === "daily") && (rw.tot > 120);
     const phoneTxt = rw.hasPhone ? ((isHigh ? "🚨 " : "📱 ") + rw.tot + "분(유" + rw.yt + "·게" + rw.gm + ")") : "폰 미집계";
     row.innerHTML = "<span><strong>" + rw.label + "</strong></span><span style='font-weight:700;color:" + (isHigh ? "#DC2626" : "#1F2937") + ";'>✅" + rw.q + "건 · " + phoneTxt + "</span>";
     hCard.appendChild(row);
@@ -3247,7 +3242,7 @@ function renderReportTab(root) {
     ah.style.fontWeight = "800";
     ah.style.fontSize = "13.5px";
     ah.style.marginBottom = "6px";
-    ah.textContent = "📲 오늘 스마트폰 사용 앱 (" + totalPhoneMin + "분)";
+    ah.textContent = "📲 오늘 스마트폰 사용 앱 (" + totalPhoneMin + "분 · 기본한도 월~목 3h / 금 5h)";
     appCard.appendChild(ah);
     const chipRow = document.createElement("div");
     chipRow.style.display = "flex";
@@ -3323,7 +3318,7 @@ function renderReportTab(root) {
   coachCard.appendChild(ch);
 
   const bullets = [];
-  if (stData && (totalPhoneMin >= 60 || gameMin >= 25 || ytMin >= 25)) {
+  if (stData && totalPhoneMin > 120) {
     bullets.push("⚠️ 폰 관리 (Premack 원리): '공부·양치 먼저 → 폰 나중' 순서 고정");
     bullets.push("⏰ 5분 전 예고 알람 + 시청 후 '뭐가 제일 재밌었어?' 1분 대화");
   } else if (stData) {
