@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798035730";
+const APP_VERSION = "1798036460";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2057,8 +2057,36 @@ function renderHeader() {
 
   const isGpMode = (["grandpa", "grandma", "mgrandpa", "mgrandma", "grandparents"].includes(deviceRole) || /^gp_/.test(deviceRole || ""));
   if (isGpMode && activeMember !== "woori" && activeMember !== "eunwoo") activeMember = "woori";
+  const _roleLabels = {
+    mom: "👤 엄마", dad: "👤 아빠", woori: "🌟 우리", eunwoo: "🦕 은우",
+    grandpa: "👴 친할아버지", grandma: "👵 친할머니",
+    mgrandpa: "👴 외할아버지", mgrandma: "👵 외할머니",
+    gp_p_gf: "👴 친할아버지", gp_p_gm: "👵 친할머니",
+    gp_m_gf: "👴 외할아버지", gp_m_gm: "👵 외할머니",
+    grandparents: "👴👵 조부모"
+  };
   const _swBtn = document.getElementById("switchAcctBtn");
-  if (_swBtn) _swBtn.style.display = isKidLockedMode() ? "none" : "";
+  if (_swBtn) {
+    _swBtn.style.display = isKidLockedMode() ? "none" : "";
+    _swBtn.textContent = _roleLabels[deviceRole] || "🔄 계정";
+  }
+  let _kidPill = document.getElementById("kidRoleBadge");
+  if (isKidLockedMode()) {
+    if (!_kidPill && _swBtn && _swBtn.parentElement) {
+      _kidPill = document.createElement("span");
+      _kidPill.id = "kidRoleBadge";
+      _kidPill.className = "dday-pill";
+      _kidPill.style.background = "#FEF3C7";
+      _kidPill.style.color = "#92400E";
+      _swBtn.parentElement.appendChild(_kidPill);
+    }
+    if (_kidPill) {
+      _kidPill.style.display = "";
+      _kidPill.textContent = _roleLabels[deviceRole] || "";
+    }
+  } else if (_kidPill) {
+    _kidPill.style.display = "none";
+  }
   const strip = document.getElementById("familyStrip");
   strip.innerHTML = ""; strip.style.gridTemplateColumns = isKidLockedMode() ? "1fr" : (isGpMode ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))");
   for (const m of MEMBERS) {
