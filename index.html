@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798031989";
+const APP_VERSION = "1798032099";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2622,7 +2622,18 @@ function renderQuestsTab(root) {
       thumb.className = "q-thumb";
       thumb.alt = "인증사진";
       thumb.addEventListener("click", () => openPhotoModal(photo));
-      tools.appendChild(thumb);
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "q-mini-btn";
+      delBtn.style.color = "#DC2626";
+      delBtn.style.borderColor = "#FCA5A5";
+      delBtn.textContent = "🗑️ 삭제";
+      delBtn.addEventListener("click", () => {
+        cloudDel("fq_photo_" + today + "_" + q.id);
+        showToast("인증 사진을 삭제했어요!");
+        render();
+      });
+      tools.append(thumb, delBtn);
     }
 
     if (q.timerMin || q.title.includes("15분")) {
