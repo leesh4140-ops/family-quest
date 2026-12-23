@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798029832";
+const APP_VERSION = "1798029891";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -4030,23 +4030,18 @@ function renderChatTab(root) {
   form.className = "form-stack";
   form.style.marginTop = "10px";
 
-  const selWho = document.createElement("select");
-  selWho.className = "select";
-  [
-    [curMember.id, curMember.name + " (" + curMember.fullName + ")"],
-    ["grandma", "할머니"],
-    ["grandpa", "할아버지"],
-    ["mgrandma", "외할머니"],
-    ["mgrandpa", "외할아버지"]
-  ].forEach(([v, t]) => {
-    const o = document.createElement("option");
-    o.value = v; o.textContent = "보내는 사람: " + t;
-    selWho.appendChild(o);
-  });
+  const roleSenderMap = {
+    woori: "우리", eunwoo: "은우", mom: "엄마", dad: "아빠",
+    gp_p_gf: "친할아버지", gp_p_gm: "친할머니",
+    gp_m_gf: "외할아버지", gp_m_gm: "외할머니",
+    grandparents: "할아버지·할머니"
+  };
+  const myChatRole = deviceRole || curMember.id;
+  const myChatSender = roleSenderMap[myChatRole] || curMember.name;
 
   const inp = document.createElement("input");
   inp.className = "input";
-  inp.placeholder = "가족에게 메시지 보내기...";
+  inp.placeholder = myChatSender + " 이름으로 메시지 보내기...";
 
   const sendBtn = document.createElement("button");
   sendBtn.type = "button";
@@ -4056,17 +4051,13 @@ function renderChatTab(root) {
   const sendMsg = () => {
     const txt = inp.value.trim();
     if (!txt) return;
-    const whoMap = {
-      woori: "우리", eunwoo: "은우", mom: "엄마", dad: "아빠",
-      grandma: "할머니", grandpa: "할아버지", mgrandma: "외할머니", mgrandpa: "외할아버지"
-    };
     const now = new Date();
     const tStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
     const list = getChatMessages();
     list.push({
       id: "cm_" + Date.now(),
-      sender: whoMap[selWho.value] || curMember.name,
-      role: selWho.value,
+      sender: myChatSender,
+      role: myChatRole,
       text: txt,
       time: tStr
     });
@@ -4078,7 +4069,7 @@ function renderChatTab(root) {
   sendBtn.addEventListener("click", sendMsg);
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
 
-  form.append(selWho, inp, sendBtn);
+  form.append(inp, sendBtn);
   card.appendChild(form);
   root.appendChild(card);
 
