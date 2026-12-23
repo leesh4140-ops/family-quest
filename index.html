@@ -1176,6 +1176,11 @@ h1, h2, h3, .title-font {
   border-radius: 999px;
   cursor: pointer;
 }
+
+/* ---- Large Font Mode for Grandparents ---- */
+body.font-lg { zoom: 1.18; }
+body.font-xl { zoom: 1.32; }
+body.font-lg .switch-acct-btn, body.font-xl .switch-acct-btn { font-weight: 800; }
 </style>
 </head>
 <body>
@@ -1187,7 +1192,7 @@ h1, h2, h3, .title-font {
   <header class="guild-header">
     <div class="header-top">
       <h1 class="brand-title">🏰 이씨네 가족 퀘스트</h1>
-      <div style="display:flex;align-items:center;gap:6px;"><span class="dday-pill" id="nextBdayPill">생일 계산 중</span><button type="button" class="switch-acct-btn" id="switchAcctBtn">🔄 계정</button></div>
+      <div style="display:flex;align-items:center;gap:6px;"><span class="dday-pill" id="nextBdayPill">생일 계산 중</span><button type="button" class="switch-acct-btn" id="fontScaleBtn">🔍 글씨</button><button type="button" class="switch-acct-btn" id="switchAcctBtn">🔄 계정</button></div>
     </div>
     <div class="live-clock-bar"><span id="liveDateText">오늘 날짜</span><span class="live-clock-time" id="liveTimeText">00:00:00</span></div>
     <div class="family-strip" id="familyStrip"></div>
@@ -1627,9 +1632,36 @@ function openLoginGate(requirePinFirst) {
   if (ov) ov.classList.add("open");
 }
 
+
+let fontScale = localStorage.getItem("fq_font_scale") || "normal";
+function applyFontScale(mode) {
+  fontScale = mode;
+  document.body.classList.remove("font-lg", "font-xl");
+  if (mode === "lg") document.body.classList.add("font-lg");
+  else if (mode === "xl") document.body.classList.add("font-xl");
+  const fb = document.getElementById("fontScaleBtn");
+  if (fb) {
+    fb.textContent = mode === "xl" ? "🔍 아주큼" : (mode === "lg" ? "🔍 큰글씨" : "🔍 글씨");
+  }
+}
+applyFontScale(fontScale);
+const fontScaleBtnEl = document.getElementById("fontScaleBtn");
+if (fontScaleBtnEl) {
+  fontScaleBtnEl.addEventListener("click", () => {
+    const next = fontScale === "normal" ? "lg" : (fontScale === "lg" ? "xl" : "normal");
+    localStorage.setItem("fq_font_scale", next);
+    applyFontScale(next);
+    showToast(next === "xl" ? "아주 큰 글씨로 바꿨어요!" : (next === "lg" ? "큰 글씨로 바꿨어요!" : "보통 글씨로 돌아왔어요."));
+  });
+}
+
 function finishRoleLogin(role) {
   deviceRole = role;
   localStorage.setItem("fq_device_role", role);
+  if ((role === "grandpa" || role === "grandma" || role === "mgrandpa" || role === "mgrandma") && !localStorage.getItem("fq_font_scale")) {
+    localStorage.setItem("fq_font_scale", "lg");
+    applyFontScale("lg");
+  }
   if (role === "woori" || role === "eunwoo") {
     activeMember = role;
     parentUnlocked = false;
