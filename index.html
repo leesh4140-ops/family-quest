@@ -2401,16 +2401,24 @@ function renderHiClassTab(root) {
   h2.textContent = "🏫 하이클래스 · 오늘 학교 이야기";
   root.appendChild(head);
 
-  const notices = getHiClass();
+  const childFilter = (deviceRole === "woori" || deviceRole === "eunwoo") ? deviceRole : activeMember;
+  const notices = getHiClass().filter(n => {
+    const nw = n.who || n.kid || "all";
+    if (childFilter === "woori" || childFilter === "eunwoo") {
+      return nw === childFilter || nw === "all";
+    }
+    return true;
+  });
   for (const n of notices) {
     const card = document.createElement("div");
     card.className = "notice-card";
 
     const top = document.createElement("div");
     top.className = "notice-top";
+    const nw = n.who || n.kid || "all";
     const who = document.createElement("span");
-    who.className = "notice-who " + (n.who || "all");
-    who.textContent = n.who === "woori" ? "우리 반" : (n.who === "eunwoo" ? "은우 반" : "학교 전체");
+    who.className = "notice-who " + nw;
+    who.textContent = nw === "woori" ? "우리 반" : (nw === "eunwoo" ? "은우 반" : "학교 전체");
     const dt = document.createElement("span");
     dt.className = "notice-date";
     dt.textContent = n.date || "";
