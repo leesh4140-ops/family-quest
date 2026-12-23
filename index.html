@@ -1181,6 +1181,8 @@ h1, h2, h3, .title-font {
 body.font-lg { zoom: 1.18; }
 body.font-xl { zoom: 1.32; }
 body.font-lg .switch-acct-btn, body.font-xl .switch-acct-btn { font-weight: 800; }
+
+* { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>
@@ -1275,7 +1277,7 @@ function cloudGet(key) {
     return CLOUD_CACHE[key];
   }
   try {
-    return cloudGet(key);
+    return localStorage.getItem(key);
   } catch (e) {
     return null;
   }
@@ -1284,7 +1286,7 @@ function cloudGet(key) {
 function cloudSet(key, strVal) {
   const s = String(strVal);
   CLOUD_CACHE[key] = s;
-  try { cloudSet(key, s); } catch (e) {}
+  try { localStorage.setItem(key, s); } catch (e) {}
   setSyncBadge("☁️ 저장 중...");
   fetch(FB_BASE + "/" + encodeURIComponent(key) + ".json", {
     method: "PUT",
@@ -1296,7 +1298,7 @@ function cloudSet(key, strVal) {
 
 function cloudDel(key) {
   delete CLOUD_CACHE[key];
-  try { cloudDel(key); } catch (e) {}
+  try { localStorage.removeItem(key); } catch (e) {}
   fetch(FB_BASE + "/" + encodeURIComponent(key) + ".json", {
     method: "DELETE"
   }).then(() => setSyncBadge("🟢 실시간"))
@@ -1309,7 +1311,7 @@ function applyRemoteSnapshot(data) {
   for (const [k, v] of Object.entries(data)) {
     if (v !== null && v !== undefined && CLOUD_CACHE[k] !== String(v)) {
       CLOUD_CACHE[k] = String(v);
-      try { cloudSet(k, String(v)); } catch (e) {}
+      try { localStorage.setItem(k, String(v)); } catch (e) {}
       changed = true;
     }
   }
