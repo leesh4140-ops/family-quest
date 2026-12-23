@@ -1362,7 +1362,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798036460";
+const APP_VERSION = "1798038798";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -2449,7 +2449,8 @@ function renderQuestsTab(root) {
   if (kidId === "eunwoo") {
     const mt = readJson("fq_milkt_eunwoo", null);
     if (mt && Array.isArray(mt.items)) {
-      const pendingItems = mt.items.filter(it => it.status !== "학습완료");
+      const isMtToday = String(mt.date || "").startsWith(today);
+      const pendingItems = isMtToday ? mt.items.filter(it => it.status !== "학습완료") : [];
       let hasWrongNote = false;
       const wnMatch = String(mt.wrongNote || "").match(/(\d+)\s*\/\s*(\d+)/);
       if (wnMatch && Number(wnMatch[1]) < Number(wnMatch[2])) hasWrongNote = true;
@@ -2517,7 +2518,7 @@ function renderQuestsTab(root) {
     dt.setDate(dt.getDate() - dOff);
     const dStr = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
     const mLabel = (dt.getMonth() + 1) + "월 " + dt.getDate() + "일";
-    const dayItems = allScheds.filter(s => s.who === kidId && s.day === dStr && !s.locked);
+    const dayItems = allScheds.filter(s => s.who === kidId && s.day === dStr && !s.locked && !String(s.id || "").startsWith("fl_") && !String(s.title || "").includes("📱 폰 사용"));
     const undone = dayItems.filter(s => cloudGet("fq_sc_done_" + dStr + "_" + s.id) !== "1");
     if (undone.length) {
       pastMissed.push(mLabel + " (" + undone.map(u => u.title).join(", ") + ")");
@@ -2571,7 +2572,12 @@ function renderQuestsTab(root) {
   }
 
   // ---- Screen Time Card (Family Link) ----
-  const scData = readJson("fq_screentime_" + kidId, null);
+  const _rawSc = readJson("fq_screentime_" + kidId, null);
+  const scData = _rawSc
+    ? (String(_rawSc.date || "").startsWith(today)
+        ? _rawSc
+        : { date: today + " (오늘 집계 대기 중)", totalMin: 0, limitText: _rawSc.limitText || "", apps: [] })
+    : null;
   if (scData) {
     const sc = document.createElement("div");
     sc.className = "sc-card";
