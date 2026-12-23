@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798027353";
+const APP_VERSION = "1798027378";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1510,13 +1510,12 @@ const DEFAULT_QUESTS = [
     "timerSec": 900
   },
   {
-    "id": "q_both_brush9",
+    "id": "q_both_bed",
     "who": "both",
-    "title": "밤 9시 양치하기",
-    "cat": "생활",
+    "title": "아침 이불 정리하기",
+    "cat": "정리",
     "stars": 10,
-    "needPhoto": true,
-    "alarmTime": "21:00"
+    "needPhoto": true
   },
   {
     "id": "q_both_desk",
@@ -1527,12 +1526,29 @@ const DEFAULT_QUESTS = [
     "needPhoto": true
   },
   {
+    "id": "q_both_room",
+    "who": "both",
+    "title": "내 방 정리하기",
+    "cat": "정리",
+    "stars": 15,
+    "needPhoto": true
+  },
+  {
     "id": "q_both_meal",
     "who": "both",
     "title": "밥 편식하지 않고 잘 먹기",
     "cat": "건강",
     "stars": 15,
     "needPhoto": true
+  },
+  {
+    "id": "q_both_brush9",
+    "who": "both",
+    "title": "밤 9시 양치하기",
+    "cat": "생활",
+    "stars": 10,
+    "needPhoto": true,
+    "alarmTime": "21:00"
   }
 ];
 
