@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798031227";
+const APP_VERSION = "1798031319";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -1648,6 +1648,40 @@ function getProfile(kidId) {
 
 function saveProfile(kidId, prof) {
   writeJson("fq_profile_" + kidId, prof);
+}
+
+function getStarLogs(kidId) {
+  return readJson("fq_star_logs_" + kidId, []);
+}
+
+function addStarLog(kidId, reason, amount) {
+  if (!kidId || !amount) return;
+  const now = new Date();
+  const timeStr = String(now.getMonth() + 1).padStart(2, "0") + "/" + String(now.getDate()).padStart(2, "0") + " " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  const logs = getStarLogs(kidId);
+  logs.unshift({
+    id: "sl_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    time: timeStr,
+    reason: reason,
+    amount: amount,
+    canceled: false
+  });
+  writeJson("fq_star_logs_" + kidId, logs.slice(0, 40));
+}
+
+function cancelStarLog(kidId, logId) {
+  const logs = getStarLogs(kidId);
+  const item = logs.find(x => x.id === logId);
+  if (!item || item.canceled) return;
+  item.canceled = true;
+  writeJson("fq_star_logs_" + kidId, logs);
+  const prof = getProfile(kidId);
+  prof.stars = Math.max(0, (prof.stars || 0) - item.amount);
+  prof.xp = Math.max(0, (prof.xp || 0) - item.amount);
+  saveProfile(kidId, prof);
+  const m = MEMBERS.find(x => x.id === kidId);
+  showToast((m ? m.name : kidId) + " -" + item.amount + "⭐ 취소했어요!");
+  render();
 }
 
 function getLevelInfo(xp) {
@@ -2115,6 +2149,7 @@ function toggleQuest(q, ev) {
       prof.stars += q.stars;
       prof.xp += q.stars;
       saveProfile(_tk, prof);
+      addStarLog(_tk, "✅ 퀘스트: " + q.title, q.stars);
       burstConfetti(ev.clientX, ev.clientY);
       showToast("완료! +" + q.stars + "⭐ 지급됐어요!");
     } else {
@@ -2229,6 +2264,7 @@ function completeTimerMission(kidId, ev) {
   prof.stars += bonus;
   prof.xp += bonus;
   saveProfile(kidId, prof);
+  addStarLog(kidId, "⏱️ 타이머 스피드 보너스", bonus);
   if (timerState.questId) {
     const today = todayStr();
     if (getQuestStatus(today, timerState.questId) === "todo") {
@@ -2239,6 +2275,7 @@ function completeTimerMission(kidId, ev) {
           prof.stars += q.stars;
           prof.xp += q.stars;
           saveProfile(kidId, prof);
+          addStarLog(kidId, "⏱️ 타이머 퀘스트: " + q.title, q.stars);
         }
       }
     }
@@ -3726,6 +3763,7 @@ function renderFamilyTab(root) {
           prof.stars += q.stars;
           prof.xp += q.stars;
           saveProfile(_tk, prof);
+          addStarLog(_tk, "🛡️ 부모 승인: " + q.title, q.stars);
           showToast(kid.name + "에게 +" + q.stars + "⭐ 지급!");
           render();
         });
@@ -3742,6 +3780,65 @@ function renderFamilyTab(root) {
         pCard.appendChild(row);
       });
     }
+
+    // Star Logs & Cancel (Parent Audit)
+    const slTitle = document.createElement("h3");
+    slTitle.className = "section-title";
+    slTitle.style.fontSize = "16px";
+    slTitle.style.margin = "14px 0 8px";
+    slTitle.textContent = "⭐ 별점 적립 내역 · 점수 취소";
+    pCard.appendChild(slTitle);
+
+    ["woori", "eunwoo"].forEach(kId => {
+      const kObj = MEMBERS.find(x => x.id === kId);
+      const kLogs = getStarLogs(kId);
+      const subH = document.createElement("div");
+      subH.style.fontWeight = "800";
+      subH.style.fontSize = "13px";
+      subH.style.margin = "6px 0 4px";
+      subH.textContent = (kId === "woori" ? "🌟 " : "🦕 ") + kObj.name + " (현재 " + (getProfile(kId).stars || 0) + "⭐)";
+      pCard.appendChild(subH);
+
+      if (!kLogs.length) {
+        const em = document.createElement("div");
+        em.className = "muted";
+        em.style.fontSize = "12px";
+        em.style.marginBottom = "6px";
+        em.textContent = "아직 적립된 별점 내역이 없어요.";
+        pCard.appendChild(em);
+      } else {
+        kLogs.slice(0, 8).forEach(lg => {
+          const r = document.createElement("div");
+          r.className = "bday-row";
+          r.style.fontSize = "12px";
+          const txt = document.createElement("span");
+          txt.textContent = lg.time + " · " + lg.reason + " (+" + lg.amount + "⭐)";
+          if (lg.canceled) {
+            txt.style.textDecoration = "line-through";
+            txt.style.color = "#9CA3AF";
+          }
+          r.appendChild(txt);
+          if (lg.canceled) {
+            const tag = document.createElement("span");
+            tag.style.color = "#9CA3AF";
+            tag.style.fontWeight = "700";
+            tag.textContent = "취소됨";
+            r.appendChild(tag);
+          } else {
+            const cBtn = document.createElement("button");
+            cBtn.type = "button";
+            cBtn.className = "btn btn-soft";
+            cBtn.style.padding = "4px 8px";
+            cBtn.style.fontSize = "11px";
+            cBtn.style.color = "#DC2626";
+            cBtn.textContent = "점수 취소";
+            cBtn.addEventListener("click", () => cancelStarLog(kId, lg.id));
+            r.appendChild(cBtn);
+          }
+          pCard.appendChild(r);
+        });
+      }
+    });
 
     // Phone unlock requests + Family Link quick launch
     const ulReqs = getUnlockRequests().filter(u => u.status === "pending");
@@ -4609,6 +4706,7 @@ function toggleSchedDone(dateStr, scItem, ev) {
     prof.stars += 5;
     prof.xp += 5;
     saveProfile(scItem.who, prof);
+    addStarLog(scItem.who, "📅 일정 완료: " + scItem.title, 5);
     playSfx("win");
     burstConfetti(ev.clientX, ev.clientY);
     showToast("📅 시간표 미션 완료! +5⭐ 받았어요!");
