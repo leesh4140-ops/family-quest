@@ -2921,6 +2921,83 @@ function updateLiveClock() {
 setInterval(updateLiveClock, 1000);
 document.addEventListener("DOMContentLoaded", updateLiveClock);
 
+
+// ---- Schedule Alarm & Browser Notification ----
+let alarmEnabled = cloudGet("fq_alarm_enabled") !== "0";
+const firedAlarms = new Set();
+
+async function enableNotifications() {
+  alarmEnabled = true;
+  cloudSet("fq_alarm_enabled", "1");
+  playSfx("win");
+  if ("Notification" in window) {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        new Notification("🏰 이씨네 가족 퀘스트 알람 켜짐!", {
+          body: "시간표 일정 5분 전과 시작 시간에 알려드릴게요.",
+          icon: "./icon-512.png"
+        });
+        showToast("🔔 알람이 켜졌어요! 일정 시간에 소리와 알림이 울려요.");
+      } else {
+        showToast("🔔 앱 내 소리·화면 알람이 켜졌어요! (브라우저 알림은 차단됨)");
+      }
+    } catch (e) {
+      showToast("🔔 앱 내 소리·화면 알람이 켜졌어요!");
+    }
+  } else {
+    showToast("🔔 앱 내 소리·화면 알람이 켜졌어요!");
+  }
+  render();
+}
+
+function checkScheduleAlarms() {
+  if (!alarmEnabled) return;
+  const now = new Date();
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const todayDay = days[now.getDay()];
+  const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
+  const today = todayStr();
+  const curMin = now.getHours() * 60 + now.getMinutes();
+
+  const list = getSchedules().filter(item =>
+    item.day === "매일" || item.day === todayDay || (item.day === "평일" && !isWeekend) || (item.day === "주말" && isWeekend) || item.day === today
+  );
+
+  list.forEach(item => {
+    if (!item.start || isSchedDone(today, item.id)) return;
+    const parts = item.start.split(":");
+    const startMin = Number(parts[0]) * 60 + Number(parts[1]);
+    const diff = startMin - curMin;
+    let tag = null;
+    let msg = null;
+    if (diff === 5) {
+      tag = today + "_" + item.id + "_5m";
+      msg = "⏰ 5분 뒤 [" + (MEMBERS.find(x => x.id === item.who)?.name || "가족") + "] " + item.title + " (" + item.start + ")";
+    } else if (diff === 0) {
+      tag = today + "_" + item.id + "_now";
+      msg = "🔔 지금 시작할 시간! [" + (MEMBERS.find(x => x.id === item.who)?.name || "가족") + "] " + item.title;
+    }
+    if (tag && !firedAlarms.has(tag)) {
+      firedAlarms.add(tag);
+      playSfx("alarm");
+      showToast(msg);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.ready.then(reg => {
+              reg.showNotification("🏰 가족 퀘스트 알람", { body: msg, icon: "./icon-512.png", vibrate: [200, 100, 200] });
+            });
+          } else {
+            new Notification("🏰 가족 퀘스트 알람", { body: msg, icon: "./icon-512.png" });
+          }
+        } catch (e) {}
+      }
+    }
+  });
+}
+setInterval(checkScheduleAlarms, 15000);
+
 // ---- Family Timetable & Kid Self-Schedule ----
 const DEFAULT_SCHEDULES = [
   { id: "sc_1", who: "woori", day: "평일", start: "08:20", end: "08:50", title: "학교 등교하기", place: "학교", locked: true },
@@ -2976,6 +3053,30 @@ function renderScheduleTab(root) {
   sub.textContent = todayDay + "요일 · 지금 " + nowHHMM;
   head.append(h2, sub);
   root.appendChild(head);
+
+  // Alarm toggle banner
+  const alCard = document.createElement("div");
+  alCard.className = "unlock-box";
+  alCard.style.marginTop = "0";
+  alCard.style.marginBottom = "12px";
+  alCard.style.display = "flex";
+  alCard.style.alignItems = "center";
+  alCard.style.justifyContent = "space-between";
+  alCard.style.gap = "8px";
+  const alTxt = document.createElement("div");
+  alTxt.style.fontSize = "13px";
+  alTxt.style.fontWeight = "700";
+  const permStr = ("Notification" in window) ? Notification.permission : "default";
+  alTxt.textContent = (alarmEnabled && permStr === "granted")
+    ? "🔔 시간표 알람 켜짐 (5분 전 & 시작 시간 알림)"
+    : "🔕 아이들이 잊지 않게 알람을 켜두세요 (5분 전·정각 알림)";
+  const alBtn = document.createElement("button");
+  alBtn.type = "button";
+  alBtn.className = "btn " + (alarmEnabled && permStr === "granted" ? "btn-green" : "btn-primary");
+  alBtn.textContent = (alarmEnabled && permStr === "granted") ? "알람 테스트" : "🔔 알람 켜기";
+  alBtn.addEventListener("click", enableNotifications);
+  alCard.append(alTxt, alBtn);
+  root.appendChild(alCard);
 
   // Person filter
   const whoRow = document.createElement("div");
