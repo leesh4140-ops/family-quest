@@ -1343,7 +1343,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798032617";
+const APP_VERSION = "1798032683";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
@@ -3406,7 +3406,7 @@ function renderReportTab(root) {
   root.appendChild(progCard);
 
   // 3-2. 🥛 밀크T 오늘의 학습 크로스체크 (엄마·아빠 전용)
-  if ((deviceRole === "mom" || deviceRole === "dad") && cid === "eunwoo") {
+  if (!isKidLockedMode() && cid === "eunwoo") {
     const mt = readJson("fq_milkt_eunwoo", null);
     if (mt && Array.isArray(mt.items)) {
       const mtCard = document.createElement("div");
@@ -3420,7 +3420,7 @@ function renderReportTab(root) {
       mth.style.justifyContent = "space-between";
       mth.style.alignItems = "center";
       mth.style.marginBottom = "6px";
-      mth.innerHTML = "<span style='font-weight:900;font-size:14px;color:#1E3A8A;'>🥛 밀크T 오늘의 학습 크로스체크 (부모 전용)</span><span style='font-size:11px;color:#64748B;'>" + (mt.date || "") + "</span>";
+      mth.innerHTML = "<span style='font-weight:900;font-size:14px;color:#1E3A8A;'>🥛 밀크T 오늘의 학습 크로스체크 (어른 전용)</span><span style='font-size:11px;color:#64748B;'>" + (mt.date || "") + "</span>";
       mtCard.appendChild(mth);
 
       const qSt = getQuestStatus(todayStr(), "q_ew_milkt");
