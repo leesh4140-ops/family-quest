@@ -3575,12 +3575,41 @@ function renderScheduleTab(root) {
     qEnd.value = slotEnd;
     qTimeRow.append(qStart, qEnd);
 
+    const qPresetWrap = document.createElement("div");
+    qPresetWrap.className = "pill-row";
+    qPresetWrap.style.marginBottom = "4px";
+    const QUICK_PRESETS = [
+      { t: "📚 숙제하기", p: "집" },
+      { t: "📖 책 읽기", p: "집" },
+      { t: "🥋 학원 가기", p: "학원" },
+      { t: "🎹 피아노 연습", p: "집/학원" },
+      { t: "✏️ 영어 공부", p: "집" },
+      { t: "🚿 씻기·샤워", p: "집" },
+      { t: "🍽️ 밥 먹기", p: "집" },
+      { t: "🎮 자유시간", p: "집" },
+      { t: "🧹 방 정리하기", p: "내 방" },
+      { t: "💤 잠자기", p: "침대" }
+    ];
     const qTitle = document.createElement("input");
     qTitle.className = "input";
-    qTitle.placeholder = hPad + "시에 뭐 할까요? (예: 숙제, 책 읽기, 태권도)";
+    qTitle.placeholder = "또는 직접 쓰기 (" + hPad + "시에 할 일)";
     const qPlace = document.createElement("input");
     qPlace.className = "input";
     qPlace.placeholder = "장소 (예: 집, 학원)";
+
+    QUICK_PRESETS.forEach(pr => {
+      const pb = document.createElement("button");
+      pb.type = "button";
+      pb.className = "timer-preset-btn";
+      pb.textContent = pr.t;
+      pb.addEventListener("click", () => {
+        qTitle.value = pr.t;
+        qPlace.value = pr.p;
+        qPresetWrap.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+        pb.classList.add("active");
+      });
+      qPresetWrap.appendChild(pb);
+    });
 
     let qLock = null;
     if (parentUnlocked) {
@@ -3594,9 +3623,9 @@ function renderScheduleTab(root) {
       qLock.type = "checkbox";
       qLock.checked = true;
       lbl.append(qLock, document.createTextNode("🔒 부모 고정 일정"));
-      qRow.append(qWho, qDay, qTimeRow, qTitle, qPlace, lbl);
+      qRow.append(qWho, qDay, qTimeRow, qPresetWrap, qTitle, qPlace, lbl);
     } else {
-      qRow.append(qWho, qDay, qTimeRow, qTitle, qPlace);
+      qRow.append(qWho, qDay, qTimeRow, qPresetWrap, qTitle, qPlace);
     }
 
     const qSave = document.createElement("button");
