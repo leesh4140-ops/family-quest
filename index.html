@@ -2,6 +2,7 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>은우리🧡</title>
 <meta name="theme-color" content="#FF7A3D">
@@ -58,26 +59,7 @@
   --shadow-float: 0 10px 30px rgba(43, 36, 29, 0.18);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #1A161F;
-    --surface: #25202C;
-    --surface-soft: #312B3A;
-    --surface-warm: #362D24;
-    --border: #3F374A;
-    --text: #FAF5EE;
-    --quiet: #B8AEBF;
-    --faint: #7E7487;
 
-    --woori-bg: rgba(245, 158, 11, 0.18);
-    --eunwoo-bg: rgba(16, 185, 129, 0.18);
-    --mom-bg: rgba(236, 72, 153, 0.18);
-    --dad-bg: rgba(59, 130, 246, 0.18);
-
-    --shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
-    --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
-  }
-}
 
 * {
   box-sizing: border-box;
@@ -1346,7 +1328,7 @@ function applyRemoteSnapshot(data) {
   }
   if (changed && typeof render === "function") {
     
-const APP_VERSION = "1798025742";
+const APP_VERSION = "1798025813";
 async function checkAppUpdate() {
   try {
     const res = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" });
