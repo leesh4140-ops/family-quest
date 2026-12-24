@@ -2493,7 +2493,12 @@ function renderQuestsTab(root) {
           aw.style.fontSize = "12px";
           aw.style.fontWeight = "800";
           aw.style.marginTop = "2px";
-          aw.textContent = "✏️ 밀크T 오답노트도 아직 남아있어요! (" + wnStr + ")";
+          let wnDateLabel = mt.wrongDate || "";
+          if (!wnDateLabel) {
+            const dm = String(mt.date || "").match(/(\d{4})-(\d{2})-(\d{2})/);
+            if (dm) wnDateLabel = Number(dm[2]) + "월 " + Number(dm[3]) + "일";
+          }
+          aw.textContent = "✏️ " + (wnDateLabel ? wnDateLabel + " " : "") + "밀크T 오답노트도 아직 남아있어요! (" + wnStr + ")";
           alertBox.appendChild(aw);
         }
         if (missedDays.length) {
