@@ -4525,6 +4525,47 @@ function renderGameTab(root) {
   }
 }
 
+function getDailySummary(cid, ds) {
+  const quests = getQuests().filter(q => q.kid === cid || q.who === cid || q.who === "both");
+  const doneQs = [], todoQs = [];
+  quests.forEach(q => {
+    const st = getQuestStatus(ds, q.id, cid);
+    if (st === "approved" || st === "pending") doneQs.push({ q, st });
+    else todoQs.push(q);
+  });
+
+  const allPraises = getPraiseReqs();
+  const dayPraises = allPraises.filter(p => p.kid === cid && p.date === ds && p.status === "approved");
+  const pendingPraises = allPraises.filter(p => p.kid === cid && p.date === ds && p.status === "pending");
+
+  const mmdd = ds.slice(5, 7) + "/" + ds.slice(8, 10);
+  const allLogs = getStarLogs(cid).filter(lg => !lg.canceled && String(lg.time || "").startsWith(mmdd));
+  let totalStars = 0;
+  if (allLogs.length) {
+    totalStars = allLogs.reduce((s, lg) => s + (Number(lg.amount) || 0), 0);
+  } else {
+    totalStars = doneQs.filter(x => x.st === "approved").reduce((s, x) => s + (Number(x.q.stars) || 0), 0)
+      + dayPraises.reduce((s, p) => s + (Number(p.stars) || 0), 0);
+  }
+
+  const hist = readJson("fq_screentime_history_" + cid, {});
+  let daySt = hist[ds] || null;
+  if (!daySt && ds === todayStr()) {
+    daySt = readJson("fq_screentime_" + cid, null);
+  }
+  const phoneMin = daySt ? (Number(daySt.totalMin) || 0) : null;
+  const apps = (daySt && Array.isArray(daySt.apps)) ? daySt.apps : [];
+
+  return {
+    quests, doneQs, todoQs,
+    dayPraises, pendingPraises,
+    starLogs: allLogs,
+    totalStars,
+    studyCount: doneQs.filter(x => x.q.cat === "공부" || x.q.cat === "독서").length,
+    phoneMin, apps
+  };
+}
+
 function renderDailyReportView(root, cid) {
   if (!window._dailyReportDate) window._dailyReportDate = todayStr();
   const selDate = window._dailyReportDate;
@@ -4573,39 +4614,25 @@ function renderDailyReportView(root, cid) {
   dateBar.append(prevB, dateInp, nextB, todayB);
   root.appendChild(dateBar);
 
-  // Day's quests
-  const quests = getQuests().filter(q => q.who === cid || q.who === "both");
-  const doneQs = [], todoQs = [];
-  quests.forEach(q => {
-    const st = getQuestStatus(selDate, q.id, cid);
-    if (st === "approved" || st === "pending") doneQs.push({ q, st });
-    else todoQs.push(q);
-  });
+  const sum = getDailySummary(cid, selDate);
+  const { quests, doneQs, dayPraises, pendingPraises, starLogs, totalStars, phoneMin: dayPhoneMin, apps: dayApps } = sum;
 
-  // Day's screentime
-  const hist = readJson("fq_screentime_history_" + cid, {});
-  let daySt = hist[selDate] || null;
-  if (!daySt && isToday) {
-    daySt = readJson("fq_screentime_" + cid, null);
-  }
-  const dayPhoneMin = daySt ? (Number(daySt.totalMin) || 0) : null;
-  const dayApps = (daySt && Array.isArray(daySt.apps)) ? daySt.apps : [];
-
-  // 3 KPI tiles for selDate
+  // 4 KPI tiles (2x2 grid) for selDate
   const kpiGrid = document.createElement("div");
   kpiGrid.style.display = "grid";
-  kpiGrid.style.gridTemplateColumns = "1fr 1fr 1fr";
+  kpiGrid.style.gridTemplateColumns = "1fr 1fr";
   kpiGrid.style.gap = "8px";
   kpiGrid.style.marginBottom = "10px";
   [
     { label: "✅ 이날 퀘스트", val: doneQs.length + "/" + quests.length + "개", bg: "#FFF7ED", bd: "#FDBA74" },
-    { label: "📚 공부·독서", val: doneQs.filter(x => x.q.cat === "공부" || x.q.cat === "독서").length + "개", bg: "#ECFDF5", bd: "#6EE7B7" },
-    { label: "📱 이날 폰", val: dayPhoneMin !== null ? (dayPhoneMin + "분") : "기록없음", bg: (dayPhoneMin > 120 ? "#FEF2F2" : "#EFF6FF"), bd: (dayPhoneMin > 120 ? "#F87171" : "#93C5FD") }
+    { label: "🌟 칭찬 메뉴판", val: dayPraises.length + "회" + (pendingPraises.length ? ` (+대기 ${pendingPraises.length})` : ""), bg: "#FDF4FF", bd: "#E879F9" },
+    { label: "⭐ 이날 모은 별", val: "+" + totalStars + "⭐", bg: "#FEFCE8", bd: "#FACC15" },
+    { label: "📱 이날 폰 사용", val: dayPhoneMin !== null ? (dayPhoneMin + "분") : "기록없음", bg: (dayPhoneMin > 120 ? "#FEF2F2" : "#EFF6FF"), bd: (dayPhoneMin > 120 ? "#F87171" : "#93C5FD") }
   ].forEach(k => {
     const box = document.createElement("div");
     box.style.background = k.bg; box.style.border = "1.5px solid " + k.bd;
-    box.style.borderRadius = "12px"; box.style.padding = "10px 6px"; box.style.textAlign = "center";
-    box.innerHTML = "<div style='font-size:11px;font-weight:700;color:#4B5563;'>" + k.label + "</div><div style='font-size:17px;font-weight:900;color:#111827;margin-top:2px;'>" + k.val + "</div>";
+    box.style.borderRadius = "12px"; box.style.padding = "10px 8px"; box.style.textAlign = "center";
+    box.innerHTML = "<div style='font-size:11.5px;font-weight:700;color:#4B5563;'>" + k.label + "</div><div style='font-size:17px;font-weight:900;color:#111827;margin-top:2px;'>" + k.val + "</div>";
     kpiGrid.appendChild(box);
   });
   root.appendChild(kpiGrid);
@@ -4642,6 +4669,58 @@ function renderDailyReportView(root, cid) {
     });
   }
   root.appendChild(qCard);
+
+  // Day's Praise Menu Card
+  const pMenuCard = document.createElement("div");
+  pMenuCard.className = "parent-card";
+  pMenuCard.style.marginBottom = "10px";
+  const pmh = document.createElement("div");
+  pmh.style.fontWeight = "800"; pmh.style.fontSize = "13.5px"; pmh.style.marginBottom = "6px";
+  pmh.textContent = "🌟 " + selDate + " 칭찬 메뉴판 기록";
+  pMenuCard.appendChild(pmh);
+  if (!dayPraises.length && !pendingPraises.length) {
+    const em = document.createElement("div");
+    em.className = "muted"; em.style.fontSize = "12px";
+    em.textContent = "이 날짜에는 칭찬 메뉴판 기록이 없어요.";
+    pMenuCard.appendChild(em);
+  } else {
+    dayPraises.forEach(p => {
+      const r = document.createElement("div");
+      r.style.cssText = "display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #F3E8D2;";
+      r.innerHTML = `<span>${p.emoji || "🌟"} ${p.title}</span><span style="font-weight:800;color:#9333EA;">+${p.stars}⭐</span>`;
+      pMenuCard.appendChild(r);
+    });
+    pendingPraises.forEach(p => {
+      const r = document.createElement("div");
+      r.style.cssText = "display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #F3E8D2;opacity:0.7;";
+      r.innerHTML = `<span>${p.emoji || "🌟"} ${p.title}</span><span style="font-weight:800;color:#D97706;">+${p.stars}⭐ (승인대기)</span>`;
+      pMenuCard.appendChild(r);
+    });
+  }
+  root.appendChild(pMenuCard);
+
+  // Day's Star Logs Breakdown Card
+  const sCard = document.createElement("div");
+  sCard.className = "parent-card";
+  sCard.style.marginBottom = "10px";
+  const sh = document.createElement("div");
+  sh.style.cssText = "font-weight:800;font-size:13.5px;margin-bottom:6px;display:flex;justify-content:space-between;";
+  sh.innerHTML = `<span>⭐ ${selDate} 별점 적립 상세</span><span style="color:#B45309;">합계 +${totalStars}⭐</span>`;
+  sCard.appendChild(sh);
+  if (!starLogs.length) {
+    const em = document.createElement("div");
+    em.className = "muted"; em.style.fontSize = "12px";
+    em.textContent = totalStars > 0 ? "퀘스트·칭찬 완료 기준으로 합산됐어요." : "이 날짜에는 별점 적립 내역이 없어요.";
+    sCard.appendChild(em);
+  } else {
+    starLogs.forEach(lg => {
+      const r = document.createElement("div");
+      r.style.cssText = "display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #F3E8D2;";
+      r.innerHTML = `<span>${lg.time.slice(6)} · ${lg.reason}</span><span style="font-weight:800;color:#B45309;">+${lg.amount}⭐</span>`;
+      sCard.appendChild(r);
+    });
+  }
+  root.appendChild(sCard);
 
   // Day's Phone App Usage Card
   const aCard = document.createElement("div");
@@ -4822,36 +4901,36 @@ function renderReportTab(root, fixedMode) {
   root.appendChild(wkBar);
 
   const dayNamesW = ["월", "화", "수", "목", "금", "토", "일"];
-  const wkHist = readJson("fq_screentime_history_" + cid, {});
-  const wkQuests = getQuests().filter(q => q.who === cid || q.who === "both");
   const wkListCard = document.createElement("div");
   wkListCard.className = "parent-card";
   wkListCard.style.marginBottom = "10px";
   const wlh = document.createElement("div");
   wlh.style.fontWeight = "800"; wlh.style.fontSize = "13.5px"; wlh.style.marginBottom = "6px";
-  wlh.textContent = "🗓️ 월~일 일간 요약 (누르면 그날 일간리포트로 이동)";
+  wlh.textContent = "🗓️ 월~일 일일 리포트 요약 (누르면 그날 일일리포트로 이동)";
   wkListCard.appendChild(wlh);
+
+  let wkDoneQs = 0, wkStudy = 0, wkPraises = 0, wkStars = 0, wkPhoneSum = 0, wkPhoneDays = 0;
+  const wkPraiseList = [];
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + i);
     const ds = fmtISO(d);
-    let qDoneDay = 0;
-    wkQuests.forEach(q => {
-      const st = getQuestStatus(ds, q.id, cid);
-      if (st === "approved" || st === "pending") qDoneDay++;
-    });
-    let pMin = wkHist[ds] ? (Number(wkHist[ds].totalMin) || 0) : null;
-    if (pMin === null && ds === todayStr()) {
-      const curSt = readJson("fq_screentime_" + cid, null);
-      if (curSt) pMin = Number(curSt.totalMin) || 0;
-    }
+    const dSum = getDailySummary(cid, ds);
+    wkDoneQs += dSum.doneQs.length;
+    wkStudy += dSum.studyCount;
+    wkPraises += dSum.dayPraises.length;
+    wkStars += dSum.totalStars;
+    if (dSum.phoneMin !== null) { wkPhoneSum += dSum.phoneMin; wkPhoneDays++; }
+    dSum.dayPraises.forEach(p => wkPraiseList.push({ ds, ...p }));
+
+    const pMin = dSum.phoneMin;
     const row = document.createElement("div");
     row.style.display = "flex"; row.style.justifyContent = "space-between"; row.style.alignItems = "center";
-    row.style.padding = "6px 4px"; row.style.borderBottom = "1px dashed #E5E7EB"; row.style.cursor = "pointer";
-    row.style.fontSize = "12.5px";
+    row.style.padding = "7px 4px"; row.style.borderBottom = "1px dashed #E5E7EB"; row.style.cursor = "pointer";
+    row.style.fontSize = "12px"; row.style.gap = "6px";
     if (ds === todayStr()) { row.style.background = "#FFFBEB"; row.style.borderRadius = "8px"; }
-    row.innerHTML = "<span style='font-weight:800;'>" + dayNamesW[i] + " (" + fmtMD(d) + ")</span>" +
-      "<span>퀘스트 <b>" + qDoneDay + "건</b> · 폰 <b style='color:" + (pMin > 120 ? "#DC2626" : "#1D4ED8") + ";'>" + (pMin !== null ? (pMin + "분" + (pMin > 120 ? " 🚨" : "")) : "-") + "</b></span>";
+    row.innerHTML = "<span style='font-weight:800;flex-shrink:0;'>" + dayNamesW[i] + " (" + fmtMD(d) + ")</span>" +
+      "<span style='text-align:right;'>퀘스트 <b>" + dSum.doneQs.length + "</b> · 칭찬 <b style='color:#9333EA;'>" + dSum.dayPraises.length + "</b> · <b style='color:#B45309;'>+" + dSum.totalStars + "⭐</b> · 폰 <b style='color:" + (pMin > 120 ? "#DC2626" : "#1D4ED8") + ";'>" + (pMin !== null ? (pMin + "분" + (pMin > 120 ? "🚨" : "")) : "-") + "</b></span>";
     row.addEventListener("click", () => {
       window._dailyReportDate = ds;
       activeTab = "daily_report";
@@ -4859,53 +4938,63 @@ function renderReportTab(root, fixedMode) {
     });
     wkListCard.appendChild(row);
   }
-  root.appendChild(wkListCard);
 
   const quests = getQuests();
-  let done7 = 0, study7 = 0;
   const nowD = new Date();
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(nowD.getTime() - i * 86400000);
-    const ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    quests.forEach(q => {
-      if (q.who === cid || q.who === "both") {
-        const st = getQuestStatus(ds, q.id, cid);
-        if (st === "approved" || st === "pending") {
-          done7++;
-          if (q.cat === "공부" || q.cat === "독서") study7++;
-        }
-      }
-    });
-  }
-
   const stData = isWoori ? readJson("fq_screentime_woori", null) : readJson("fq_screentime_eunwoo", null);
   const totalPhoneMin = stData ? (Number(stData.totalMin) || 0) : 0;
   const apps = (stData && Array.isArray(stData.apps)) ? stData.apps : [];
   const ytMin = apps.filter(a => (a.name || "").toLowerCase().includes("youtube")).reduce((acc, a) => acc + (parseInt(a.time, 10) || 0), 0);
   const gameMin = apps.filter(a => !(a.name || "").toLowerCase().includes("youtube") && !(a.name || "").toLowerCase().includes("chatgpt") && !(a.name || "").includes("카메라")).reduce((acc, a) => acc + (parseInt(a.time, 10) || 0), 0);
 
-  // 1. 3칸 숫자 타일
+  // 1. 주간 KPI 4칸 (일별 리포트 7일 합산)
   const kpiGrid = document.createElement("div");
   kpiGrid.style.display = "grid";
-  kpiGrid.style.gridTemplateColumns = "1fr 1fr 1fr";
+  kpiGrid.style.gridTemplateColumns = "1fr 1fr";
   kpiGrid.style.gap = "8px";
   kpiGrid.style.marginBottom = "10px";
+  const avgPhone = wkPhoneDays ? Math.round(wkPhoneSum / wkPhoneDays) : 0;
   const kpis = [
-    { label: "✅ 주간 퀘스트", val: done7 + "회", bg: "#FFF7ED", bd: "#FDBA74" },
-    { label: "📚 공부·독서", val: study7 + "회", bg: "#ECFDF5", bd: "#6EE7B7" },
-    { label: "📱 오늘 폰", val: stData ? (totalPhoneMin + "분") : "미연결", bg: "#EFF6FF", bd: "#93C5FD" }
+    { label: "✅ 주간 퀘스트 (공부·독서 " + wkStudy + ")", val: wkDoneQs + "회", bg: "#FFF7ED", bd: "#FDBA74" },
+    { label: "🌟 주간 칭찬 메뉴판", val: wkPraises + "회", bg: "#FDF4FF", bd: "#E879F9" },
+    { label: "⭐ 주간 모은 별 합계", val: "+" + wkStars + "⭐", bg: "#FEFCE8", bd: "#FACC15" },
+    { label: "📱 주간 폰 사용 (일평균 " + avgPhone + "분)", val: wkPhoneDays ? (wkPhoneSum + "분") : "기록없음", bg: "#EFF6FF", bd: "#93C5FD" }
   ];
   kpis.forEach(k => {
     const box = document.createElement("div");
     box.style.background = k.bg;
     box.style.border = "1.5px solid " + k.bd;
     box.style.borderRadius = "12px";
-    box.style.padding = "10px 6px";
+    box.style.padding = "10px 8px";
     box.style.textAlign = "center";
     box.innerHTML = "<div style='font-size:11px;font-weight:700;color:#4B5563;'>" + k.label + "</div><div style='font-size:18px;font-weight:900;color:#111827;margin-top:2px;'>" + k.val + "</div>";
     kpiGrid.appendChild(box);
   });
   root.appendChild(kpiGrid);
+  root.appendChild(wkListCard);
+
+  // 이번 주 칭찬 메뉴판 모음 카드
+  const wkPraiseCard = document.createElement("div");
+  wkPraiseCard.className = "parent-card";
+  wkPraiseCard.style.marginBottom = "10px";
+  const wph = document.createElement("div");
+  wph.style.cssText = "font-weight:800;font-size:13.5px;margin-bottom:6px;";
+  wph.textContent = "🌟 이번 주 칭찬 메뉴판 기록 (" + wkPraiseList.length + "건)";
+  wkPraiseCard.appendChild(wph);
+  if (!wkPraiseList.length) {
+    const em = document.createElement("div");
+    em.className = "muted"; em.style.fontSize = "12px";
+    em.textContent = "이번 주에 받은 칭찬 메뉴판 기록이 아직 없어요.";
+    wkPraiseCard.appendChild(em);
+  } else {
+    wkPraiseList.forEach(p => {
+      const r = document.createElement("div");
+      r.style.cssText = "display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #F3E8D2;";
+      r.innerHTML = `<span>${p.ds.slice(5)} · ${p.emoji || "🌟"} ${p.title}</span><span style="font-weight:800;color:#9333EA;">+${p.stars}⭐</span>`;
+      wkPraiseCard.appendChild(r);
+    });
+  }
+  root.appendChild(wkPraiseCard);
 
   if (stData && totalPhoneMin > 120) {
     const warnParts = ["총 " + totalPhoneMin + "분 (2시간 초과 · 유튜브 " + ytMin + "분 · 게임 " + gameMin + "분)"];
