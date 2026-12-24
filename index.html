@@ -1679,7 +1679,7 @@ function saveProfile(kidId, prof) {
 function getQuestStreak(kidId) {
   const qList = getQuests().filter(q => q.kid === kidId || q.who === kidId || q.who === "both");
   const hasDone = (ds) => qList.some(q => {
-    const st = getQuestStatus(ds, q.id);
+    const st = getQuestStatus(ds, q.id, kidId);
     return st === "approved" || st === "pending";
   });
   const now = new Date();
@@ -1748,15 +1748,21 @@ function getQuests() {
   return readJson("fq_quests_list", DEFAULT_QUESTS);
 }
 
-function getQuestStatus(dateStr, qId) {
+function getQuestStatus(dateStr, qId, kidId) {
+  if (kidId && String(qId || "").startsWith("q_both_")) {
+    return cloudGet("fq_done_" + dateStr + "_" + kidId + "_" + qId) || "todo";
+  }
   return cloudGet("fq_done_" + dateStr + "_" + qId) || "todo";
 }
 
-function setQuestStatus(dateStr, qId, status) {
+function setQuestStatus(dateStr, qId, status, kidId) {
+  const key = (kidId && String(qId || "").startsWith("q_both_"))
+    ? ("fq_done_" + dateStr + "_" + kidId + "_" + qId)
+    : ("fq_done_" + dateStr + "_" + qId);
   if (status === "todo") {
-    cloudDel("fq_done_" + dateStr + "_" + qId);
+    cloudDel(key);
   } else {
-    cloudSet("fq_done_" + dateStr + "_" + qId, status);
+    cloudSet(key, status);
   }
 }
 
@@ -2182,8 +2188,8 @@ function renderHero() {
     const lv = getLevelInfo(prof.xp);
     const today = todayStr();
     const myQuests = getQuests().filter(q => q.kid === m.id || q.who === m.id || q.who === "both");
-    const doneCnt = myQuests.filter(q => getQuestStatus(today, q.id) === "approved").length;
-    const pendCnt = myQuests.filter(q => getQuestStatus(today, q.id) === "pending").length;
+    const doneCnt = myQuests.filter(q => getQuestStatus(today, q.id, m.id) === "approved").length;
+    const pendCnt = myQuests.filter(q => getQuestStatus(today, q.id, m.id) === "pending").length;
 
     const row = document.createElement("div");
     row.className = "hero-row";
@@ -2244,13 +2250,14 @@ function renderHero() {
 
 function toggleQuest(q, ev) {
   const today = todayStr();
-  const cur = getQuestStatus(today, q.id);
+  const _tkCur = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
+  const cur = getQuestStatus(today, q.id, _tkCur);
   const auto = getAutoApprove();
 
   if (cur === "todo") {
+    const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
     if (auto) {
-      setQuestStatus(today, q.id, "approved");
-      const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
+      setQuestStatus(today, q.id, "approved", _tk);
       const prof = getProfile(_tk);
       prof.stars += q.stars;
       prof.xp += q.stars;
@@ -2261,14 +2268,15 @@ function toggleQuest(q, ev) {
       showCheerBanner("+" + q.stars + "⭐ 획득!");
       showToast("완료! +" + q.stars + "⭐ 지급됐어요!");
     } else {
-      setQuestStatus(today, q.id, "pending");
+      setQuestStatus(today, q.id, "pending", _tk);
       playSfx("win");
       burstConfetti(ev.clientX, ev.clientY);
       showCheerBanner("엄마·아빠 확인 대기중 ✨");
       showToast("완료 체크! 엄마·아빠 확인 후 별코인이 들어와요 ✨");
     }
   } else if (cur === "pending") {
-    setQuestStatus(today, q.id, "todo");
+    const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
+    setQuestStatus(today, q.id, "todo", _tk);
     showToast("완료를 취소했어요.");
   } else {
     showToast("이미 엄마·아빠가 승인한 퀘스트예요!");
@@ -2468,8 +2476,8 @@ function completeTimerMission(kidId, ev) {
   addStarLog(kidId, "⏱️ 타이머 스피드 보너스", bonus);
   if (timerState.questId) {
     const today = todayStr();
-    if (getQuestStatus(today, timerState.questId) === "todo") {
-      setQuestStatus(today, timerState.questId, getAutoApprove() ? "approved" : "pending");
+    if (getQuestStatus(today, timerState.questId, kidId) === "todo") {
+      setQuestStatus(today, timerState.questId, getAutoApprove() ? "approved" : "pending", kidId);
       if (getAutoApprove()) {
         const q = getQuests().find(x => x.id === timerState.questId);
         if (q) {
@@ -2566,7 +2574,7 @@ function renderQuestsTab(root) {
   const kidId = (activeMember === "woori" || activeMember === "eunwoo") ? activeMember : "woori";
   const kidMember = MEMBERS.find(x => x.id === kidId);
   const today = todayStr();
-  const quests = getQuests().filter(q => q.kid === kidId || q.who === kidId || q.who === "both").sort((a, b) => (getQuestStatus(today, a.id) === "todo" ? 0 : 1) - (getQuestStatus(today, b.id) === "todo" ? 0 : 1));
+  const quests = getQuests().filter(q => q.kid === kidId || q.who === kidId || q.who === "both").sort((a, b) => (getQuestStatus(today, a.id, kidId) === "todo" ? 0 : 1) - (getQuestStatus(today, b.id, kidId) === "todo" ? 0 : 1));
 
   // MilkT pending learning / wrong-note alert banner for Eunwoo
   if (kidId === "eunwoo") {
@@ -2799,7 +2807,7 @@ function renderQuestsTab(root) {
   h2.textContent = "⚔️ " + kidMember.name + "의 오늘 퀘스트";
   const cnt = document.createElement("span");
   cnt.className = "section-count";
-  const doneCnt = quests.filter(q => getQuestStatus(today, q.id) !== "todo").length;
+  const doneCnt = quests.filter(q => getQuestStatus(today, q.id, kidId) !== "todo").length;
   cnt.textContent = doneCnt + " / " + quests.length + " 체크됨";
   head.append(h2, cnt);
   root.appendChild(head);
@@ -2974,7 +2982,7 @@ function renderQuestsTab(root) {
     const wrap = document.createElement("div");
     wrap.className = "quest-row-wrap";
 
-    const st = getQuestStatus(today, q.id);
+    const st = getQuestStatus(today, q.id, kidId);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "quest-item " + st;
@@ -3598,7 +3606,7 @@ function renderShopTab(root) {
     const _d = new Date(_nowS.getTime() - i * 86400000);
     const _ds = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
     _allQ.forEach(q => {
-      const st = getQuestStatus(_ds, q.id);
+      const st = getQuestStatus(_ds, q.id, kidId);
       if (st === "approved" || st === "pending") weeklyDone++;
     });
   }
@@ -4137,7 +4145,7 @@ function renderDailyReportView(root, cid) {
   const quests = getQuests().filter(q => q.who === cid || q.who === "both");
   const doneQs = [], todoQs = [];
   quests.forEach(q => {
-    const st = getQuestStatus(selDate, q.id);
+    const st = getQuestStatus(selDate, q.id, cid);
     if (st === "approved" || st === "pending") doneQs.push({ q, st });
     else todoQs.push(q);
   });
@@ -4317,7 +4325,7 @@ function renderReportTab(root, fixedMode) {
     for (let i = 0; i < 7; i++) {
       const dStr = fmtISO(new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + i));
       qs.forEach(q => {
-        const st = getQuestStatus(dStr, q.id);
+        const st = getQuestStatus(dStr, q.id, cid);
         if (st === "approved" || st === "pending") done++;
       });
     }
@@ -4397,7 +4405,7 @@ function renderReportTab(root, fixedMode) {
     const ds = fmtISO(d);
     let qDoneDay = 0;
     wkQuests.forEach(q => {
-      const st = getQuestStatus(ds, q.id);
+      const st = getQuestStatus(ds, q.id, cid);
       if (st === "approved" || st === "pending") qDoneDay++;
     });
     let pMin = wkHist[ds] ? (Number(wkHist[ds].totalMin) || 0) : null;
@@ -4429,7 +4437,7 @@ function renderReportTab(root, fixedMode) {
     const ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     quests.forEach(q => {
       if (q.who === cid || q.who === "both") {
-        const st = getQuestStatus(ds, q.id);
+        const st = getQuestStatus(ds, q.id, cid);
         if (st === "approved" || st === "pending") {
           done7++;
           if (q.cat === "공부" || q.cat === "독서") study7++;
@@ -4490,7 +4498,7 @@ function renderReportTab(root, fixedMode) {
     let c = 0;
     quests.forEach(q => {
       if (q.who === cid || q.who === "both") {
-        const st = getQuestStatus(ds, q.id);
+        const st = getQuestStatus(ds, q.id, cid);
         if (st === "approved" || st === "pending") c++;
       }
     });
@@ -4979,7 +4987,7 @@ function renderFamilyTab(root) {
     const prof = getProfile(id);
     const lv = getLevelInfo(prof.xp);
     const myQ = quests.filter(q => q.kid === id || q.who === id || q.who === "both");
-    const doneCnt = myQ.filter(q => getQuestStatus(today, q.id) === "approved").length;
+    const doneCnt = myQ.filter(q => getQuestStatus(today, q.id, id) === "approved").length;
 
     const row = document.createElement("div");
     row.className = "bday-row";
@@ -5172,9 +5180,9 @@ function renderFamilyTab(root) {
         okBtn.className = "btn btn-green";
         okBtn.textContent = "승인";
         okBtn.addEventListener("click", () => {
-          setQuestStatus(today, q.id, "approved");
-          const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
-      const prof = getProfile(_tk);
+          const _tk = kid.id;
+          setQuestStatus(today, q.id, "approved", _tk);
+          const prof = getProfile(_tk);
           prof.stars += q.stars;
           prof.xp += q.stars;
           saveProfile(_tk, prof);
