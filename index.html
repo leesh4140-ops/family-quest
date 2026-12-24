@@ -5527,9 +5527,15 @@ function renderScheduleTab(root) {
   const now = new Date();
   const days = ["일", "월", "화", "수", "목", "금", "토"];
   const todayDay = days[now.getDay()];
-  const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
   const nowHHMM = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   const today = todayStr();
+  if (!window._schedDate) window._schedDate = today;
+  const targetDate = window._schedDate;
+  const isTargetToday = (targetDate === today);
+  const tParts = targetDate.split("-").map(Number);
+  const targetDt = new Date(tParts[0], tParts[1] - 1, tParts[2]);
+  const targetDay = days[targetDt.getDay()];
+  const isTargetWeekend = (targetDt.getDay() === 0 || targetDt.getDay() === 6);
 
   const head = document.createElement("div");
   head.className = "section-head";
@@ -5538,10 +5544,52 @@ function renderScheduleTab(root) {
   h2.textContent = "📅 우리 가족 시간표 · 타임테이블";
   const sub = document.createElement("span");
   sub.className = "section-count";
-  const ySt = getYangilSchoolStatus(today);
-  sub.textContent = todayDay + "요일 · 지금 " + nowHHMM + (ySt.label ? " · " + ySt.label : "");
+  const ySt = getYangilSchoolStatus(targetDate);
+  sub.textContent = targetDate.slice(5) + "(" + targetDay + ")" + (isTargetToday ? " · 지금 " + nowHHMM : "") + (ySt.label ? " · " + ySt.label : "");
   head.append(h2, sub);
   root.appendChild(head);
+
+  // Date selector bar (◀, date picker, ▶, 오늘)
+  const dateNav = document.createElement("div");
+  dateNav.style.display = "flex";
+  dateNav.style.alignItems = "center";
+  dateNav.style.gap = "6px";
+  dateNav.style.marginBottom = "10px";
+  dateNav.style.background = "#FFFBEB";
+  dateNav.style.border = "1.5px solid #FDE68A";
+  dateNav.style.borderRadius = "12px";
+  dateNav.style.padding = "6px 8px";
+
+  const shiftSchedDate = (delta) => {
+    const d = new Date(tParts[0], tParts[1] - 1, tParts[2] + delta);
+    window._schedDate = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    schedFilterDay = "today";
+    render();
+  };
+  const prevBtn = document.createElement("button");
+  prevBtn.type = "button"; prevBtn.className = "btn btn-soft"; prevBtn.textContent = "◀";
+  prevBtn.style.padding = "6px 10px";
+  prevBtn.addEventListener("click", () => shiftSchedDate(-1));
+
+  const dateInp = document.createElement("input");
+  dateInp.type = "date"; dateInp.className = "input"; dateInp.value = targetDate;
+  dateInp.style.flex = "1"; dateInp.style.padding = "6px 8px"; dateInp.style.fontWeight = "800";
+  dateInp.addEventListener("change", () => {
+    if (dateInp.value) { window._schedDate = dateInp.value; schedFilterDay = "today"; render(); }
+  });
+
+  const nextBtn = document.createElement("button");
+  nextBtn.type = "button"; nextBtn.className = "btn btn-soft"; nextBtn.textContent = "▶";
+  nextBtn.style.padding = "6px 10px";
+  nextBtn.addEventListener("click", () => shiftSchedDate(1));
+
+  const todayBtn = document.createElement("button");
+  todayBtn.type = "button"; todayBtn.className = "btn " + (isTargetToday && schedFilterDay === "today" ? "btn-primary" : "btn-soft");
+  todayBtn.textContent = "오늘"; todayBtn.style.padding = "6px 10px"; todayBtn.style.fontSize = "12px";
+  todayBtn.addEventListener("click", () => { window._schedDate = today; schedFilterDay = "today"; render(); });
+
+  dateNav.append(prevBtn, dateInp, nextBtn, todayBtn);
+  root.appendChild(dateNav);
 
   // Alarm toggle banner
   const alCard = document.createElement("div");
@@ -5593,7 +5641,7 @@ function renderScheduleTab(root) {
   dayRow.className = "pill-row";
   dayRow.style.marginBottom = "12px";
   [
-    { id: "today", label: "오늘(" + todayDay + ")" },
+    { id: "today", label: isTargetToday ? ("오늘(" + todayDay + ")") : (targetDate.slice(5) + "(" + targetDay + ")") },
     { id: "매일", label: "매일" },
     { id: "평일", label: "평일" },
     { id: "주말", label: "주말" },
@@ -5617,10 +5665,10 @@ function renderScheduleTab(root) {
   const allSched = getSchedules().filter(item => {
     if (schedFilterWho !== "all" && item.who !== schedFilterWho) return false;
     if (schedFilterDay === "today") {
-      return item.day === "매일" || item.day === todayDay || (item.day === "평일" && !isWeekend) || (item.day === "주말" && isWeekend) || item.day === today;
+      return item.day === "매일" || item.day === targetDay || (item.day === "평일" && !isTargetWeekend) || (item.day === "주말" && isTargetWeekend) || item.day === targetDate;
     }
     return item.day === schedFilterDay;
-  }).map(item => schedFilterDay === "today" ? filterSchoolSchedule(item, today) : item).filter(Boolean).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
+  }).map(item => schedFilterDay === "today" ? filterSchoolSchedule(item, targetDate) : item).filter(Boolean).sort((a, b) => (a.start || "00:00").localeCompare(b.start || "00:00"));
 
   const nowHour = now.getHours();
   if (typeof window._showPastSlots === "undefined") window._showPastSlots = false;
@@ -5632,7 +5680,7 @@ function renderScheduleTab(root) {
   ttCtrl.style.gap = "6px";
   ttCtrl.style.marginBottom = "10px";
 
-  if (schedFilterDay === "today" && nowHour > 0) {
+  if (schedFilterDay === "today" && isTargetToday && nowHour > 0) {
     const pastCount = allSched.filter(it => {
       const sh = Number((it.start || "00:00").split(":")[0]);
       const eh = Number((it.end || it.start || "00:00").split(":")[0]);
@@ -5679,12 +5727,12 @@ function renderScheduleTab(root) {
 
   // 00:00 ~ 23:59 (24 hour slots)
   for (let h = 0; h < 24; h++) {
-    const isPastHour = (schedFilterDay === "today" && h < nowHour);
+    const isPastHour = (schedFilterDay === "today" && isTargetToday && h < nowHour);
     if (isPastHour && !window._showPastSlots) continue;
     const hPad = String(h).padStart(2, "0");
     const slotStart = hPad + ":00";
     const slotEnd = h === 23 ? "23:59" : (hPad + ":59");
-    const isNowHour = (schedFilterDay === "today" && h === nowHour);
+    const isNowHour = (schedFilterDay === "today" && isTargetToday && h === nowHour);
 
     const slotItems = allSched.filter(item => {
       const sh = Number((item.start || "00:00").split(":")[0]);
@@ -5718,7 +5766,7 @@ function renderScheduleTab(root) {
     } else {
       const makeSchedCard = (item, compact) => {
         const m = MEMBERS.find(x => x.id === item.who) || { name: "가족" };
-        const done = isSchedDone(today, item.id);
+        const done = isSchedDone(targetDate, item.id);
         const itemBox = document.createElement("div");
         itemBox.style.padding = compact ? "6px 7px" : "7px 9px";
         itemBox.style.marginBottom = "4px";
@@ -5752,7 +5800,7 @@ function renderScheduleTab(root) {
         chkBtn.style.fontSize = "10.5px";
         chkBtn.style.padding = "2px 6px";
         chkBtn.textContent = done ? "완료됨" : "완료(+5⭐)";
-        chkBtn.addEventListener("click", (ev) => toggleSchedDone(today, item, ev));
+        chkBtn.addEventListener("click", (ev) => toggleSchedDone(targetDate, item, ev));
         btnWrap.appendChild(chkBtn);
 
         if (!item.locked || parentUnlocked) {
@@ -5849,10 +5897,10 @@ function renderScheduleTab(root) {
 
     const qDay = document.createElement("select");
     qDay.className = "select";
-    [today, "매일", "평일", "주말", "월", "화", "수", "목", "금", "토", "일"].forEach(d => {
+    [targetDate, "매일", "평일", "주말", "월", "화", "수", "목", "금", "토", "일"].forEach(d => {
       const o = document.createElement("option");
       o.value = d;
-      o.textContent = d === today ? ("오늘(" + today + ")") : d;
+      o.textContent = d === targetDate ? ((isTargetToday ? "오늘(" : "선택일(") + targetDate + ")") : d;
       qDay.appendChild(o);
     });
 
