@@ -937,10 +937,92 @@ h1, h2, h3, .title-font {
   font-family: Jua, Pretendard, sans-serif;
   font-size: 18px;
   color: #B45309;
-  background: rgba(255,255,255,0.85);
-  padding: 10px 12px;
-  border-radius: 14px;
+  background: rgba(255,255,255,0.92);
+  padding: 14px 12px;
+  border-radius: 16px;
   margin: 10px 0;
+  border: 2px solid rgba(245,158,11,0.35);
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.12s ease, background 0.2s ease;
+}
+.lucky-result.spinning {
+  background: #FFFBEB;
+  border-color: #F59E0B;
+  transform: scale(1.03);
+  box-shadow: 0 0 18px rgba(245,158,11,0.45);
+}
+.lucky-result.won {
+  background: linear-gradient(135deg, #FFFFFF, #FEF9C3);
+  border-color: #D97706;
+  animation: luckyPop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
+  box-shadow: 0 6px 20px rgba(217,119,6,0.3);
+}
+@keyframes luckyPop {
+  0% { transform: scale(0.82); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.lucky-menu-wrap {
+  margin-top: 12px;
+  background: rgba(255,255,255,0.78);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid rgba(245,158,11,0.3);
+}
+.lucky-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.lucky-menu-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: #FFFFFF;
+  border: 1px solid #FDE68A;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+.lucky-menu-chip.rare {
+  background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+  border-color: #F59E0B;
+  color: #92400E;
+}
+.lucky-prob-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #B45309;
+  background: #FEF3C7;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.lucky-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.lucky-picker-row.checked {
+  background: #FFFBEB;
+  border-color: #F59E0B;
 }
 /* Family Link Unlock Box */
 .unlock-box {
@@ -1694,6 +1776,133 @@ function getAllowanceData(kidId) {
 
 function saveAllowanceData(kidId, data) {
   writeJson("fq_allowance_" + kidId, data);
+}
+
+const LUCKY_CANDIDATES = [
+  // 💵 용돈 즉시 환전형 (14종)
+  { id: "lk_m10", cat: "💵 용돈 환전", emoji: "💵", name: "용돈 10원 즉시 적립", type: "money", amount: 10, weight: 20 },
+  { id: "lk_m20", cat: "💵 용돈 환전", emoji: "💵", name: "용돈 20원 (본전!)", type: "money", amount: 20, weight: 22 },
+  { id: "lk_m30", cat: "💵 용돈 환전", emoji: "💵", name: "용돈 30원 즉시 적립", type: "money", amount: 30, weight: 14 },
+  { id: "lk_m40", cat: "💵 용돈 환전", emoji: "💵", name: "용돈 40원 즉시 적립", type: "money", amount: 40, weight: 8 },
+  { id: "lk_m50", cat: "💵 용돈 환전", emoji: "💰", name: "용돈 50원 보너스", type: "money", amount: 50, weight: 12 },
+  { id: "lk_m77", cat: "💵 용돈 환전", emoji: "🍀", name: "용돈 77원 럭키세븐!", type: "money", amount: 77, weight: 5 },
+  { id: "lk_m100", cat: "💵 용돈 환전", emoji: "💰", name: "용돈 100원 미니대박", type: "money", amount: 100, weight: 8 },
+  { id: "lk_m150", cat: "💵 용돈 환전", emoji: "💎", name: "용돈 150원 적립", type: "money", amount: 150, weight: 3 },
+  { id: "lk_m200", cat: "💵 용돈 환전", emoji: "💎", name: "용돈 200원 대박 적립", type: "money", amount: 200, weight: 3 },
+  { id: "lk_m300", cat: "💵 용돈 환전", emoji: "💎", name: "용돈 300원 대박!", type: "money", amount: 300, weight: 1.5 },
+  { id: "lk_m500", cat: "💵 용돈 환전", emoji: "👑", name: "용돈 500원 잭팟!", type: "money", amount: 500, weight: 1 },
+  { id: "lk_m777", cat: "💵 용돈 환전", emoji: "👑", name: "용돈 777원 슈퍼럭키!", type: "money", amount: 777, weight: 0.5 },
+  { id: "lk_m1000", cat: "💵 용돈 환전", emoji: "🏆", name: "용돈 1,000원 전설 잭팟!", type: "money", amount: 1000, weight: 0.5 },
+  { id: "lk_m2000", cat: "💵 용돈 환전", emoji: "🌈", name: "용돈 2,000원 신화 잭팟!", type: "money", amount: 2000, weight: 0.2 },
+
+  // 📱 핸드폰 · 게임 · 영상 특권형 (16종)
+  { id: "lk_p10", cat: "📱 폰·게임 특권", emoji: "📱", name: "오늘 핸드폰 +10분 추가권", type: "item", weight: 6 },
+  { id: "lk_p15", cat: "📱 폰·게임 특권", emoji: "📱", name: "오늘 핸드폰 +15분 추가권", type: "item", weight: 5 },
+  { id: "lk_p20", cat: "📱 폰·게임 특권", emoji: "📱", name: "오늘 핸드폰 +20분 추가권", type: "item", weight: 4 },
+  { id: "lk_p30", cat: "📱 폰·게임 특권", emoji: "📱", name: "오늘 핸드폰 +30분 추가권", type: "item", weight: 3 },
+  { id: "lk_pw30", cat: "📱 폰·게임 특권", emoji: "📱", name: "주말 핸드폰 +30분 추가권", type: "item", weight: 3 },
+  { id: "lk_pw60", cat: "📱 폰·게임 특권", emoji: "📱", name: "주말 핸드폰 +1시간 추가권", type: "item", weight: 2 },
+  { id: "lk_punl", cat: "📱 폰·게임 특권", emoji: "🔥", name: "오늘 하루 핸드폰 무제한권", type: "item", rare: true, weight: 0.5 },
+  { id: "lk_pwunl", cat: "📱 폰·게임 특권", emoji: "🔥", name: "주말 하루 핸드폰 무제한권", type: "item", rare: true, weight: 0.3 },
+  { id: "lk_g20", cat: "📱 폰·게임 특권", emoji: "🎮", name: "로블록스·게임 +20분권", type: "item", weight: 3 },
+  { id: "lk_g30", cat: "📱 폰·게임 특권", emoji: "🎮", name: "로블록스·게임 +30분권", type: "item", weight: 2 },
+  { id: "lk_yt20", cat: "📱 폰·게임 특권", emoji: "📺", name: "유튜브 +20분 자유 시청권", type: "item", weight: 3 },
+  { id: "lk_yt30", cat: "📱 폰·게임 특권", emoji: "📺", name: "유튜브 +30분 자유 시청권", type: "item", weight: 2 },
+  { id: "lk_bed30", cat: "📱 폰·게임 특권", emoji: "🌙", name: "주말 취침 +30분 연장권", type: "item", weight: 2 },
+  { id: "lk_mov", cat: "📱 폰·게임 특권", emoji: "🎬", name: "가족 영화·애니 1편 내가 고르기", type: "item", weight: 1.5 },
+  { id: "lk_tv30", cat: "📱 폰·게임 특권", emoji: "📺", name: "거실 TV 30분 독점권", type: "item", weight: 1.5 },
+  { id: "lk_song", cat: "📱 폰·게임 특권", emoji: "🎧", name: "차/집에서 내 최애 노래 틀기권", type: "item", weight: 2 },
+
+  // 🍫 간식 · 외식 · 생활 면제 특권형 (20종)
+  { id: "lk_sn500", cat: "🍫 간식·면제 특권", emoji: "🍬", name: "편의점 간식 500원권", type: "item", weight: 2 },
+  { id: "lk_sn1000", cat: "🍫 간식·면제 특권", emoji: "🍫", name: "편의점 간식 1,000원권", type: "item", weight: 1.5 },
+  { id: "lk_sn2000", cat: "🍫 간식·면제 특권", emoji: "🍪", name: "편의점 간식 2,000원권", type: "item", weight: 0.8 },
+  { id: "lk_ice", cat: "🍫 간식·면제 특권", emoji: "🍨", name: "아이스크림 1개 자유권", type: "item", weight: 1.5 },
+  { id: "lk_drink", cat: "🍫 간식·면제 특권", emoji: "🧋", name: "달콤 음료·버블티 1잔권", type: "item", weight: 0.8 },
+  { id: "lk_choco", cat: "🍫 간식·면제 특권", emoji: "🍭", name: "초콜릿·사탕 1개 자유권", type: "item", weight: 2 },
+  { id: "lk_snack", cat: "🍫 간식·면제 특권", emoji: "🍿", name: "과자 1봉지 자유권", type: "item", weight: 1.5 },
+  { id: "lk_din", cat: "🍫 간식·면제 특권", emoji: "🍕", name: "오늘 저녁 메뉴 내가 정하기", type: "item", weight: 0.8 },
+  { id: "lk_eat", cat: "🍫 간식·면제 특권", emoji: "🍔", name: "주말 외식 메뉴 내가 정하기", type: "item", rare: true, weight: 0.5 },
+  { id: "lk_des", cat: "🍫 간식·면제 특권", emoji: "🍰", name: "배달 디저트 1개 고르기권", type: "item", weight: 0.8 },
+  { id: "lk_chore", cat: "🍫 간식·면제 특권", emoji: "🎟️", name: "집안일·심부름 1회 면제권", type: "item", weight: 1.5 },
+  { id: "lk_clean", cat: "🍫 간식·면제 특권", emoji: "🧹", name: "책상/방 정리 1회 아빠찬스권", type: "item", weight: 1 },
+  { id: "lk_hw", cat: "🍫 간식·면제 특권", emoji: "🎫", name: "학습지·숙제 하루 미루기권", type: "item", weight: 0.8 },
+  { id: "lk_math", cat: "🍫 간식·면제 특권", emoji: "✏️", name: "받아쓰기/연산 5문제 면제권", type: "item", weight: 1.2 },
+  { id: "lk_retry", cat: "🍫 간식·면제 특권", emoji: "🎲", name: "무료 다시 돌리기 (+20⭐ 환급)", type: "stars", amount: 20, weight: 3 },
+  { id: "lk_st10", cat: "🍫 간식·면제 특권", emoji: "🌟", name: "보너스 별 +10⭐ 추가", type: "stars", amount: 10, weight: 4 },
+  { id: "lk_dbl", cat: "🍫 간식·면제 특권", emoji: "⚡", name: "다음 퀘스트 1개 별 2배 적립권", type: "item", weight: 1.5 },
+  { id: "lk_board", cat: "🍫 간식·면제 특권", emoji: "🎲", name: "엄마·아빠 10분 보드게임권", type: "item", weight: 1.5 },
+  { id: "lk_msg", cat: "🍫 간식·면제 특권", emoji: "💆", name: "아빠·엄마 안마 5분 받기권", type: "item", weight: 1.5 },
+  { id: "lk_wish", cat: "🍫 간식·면제 특권", emoji: "🎁", name: "3,000원 이하 소원 1개 말하기권", type: "item", rare: true, weight: 0.3 }
+];
+
+const DEFAULT_LUCKY_POOL_IDS = ["lk_m10", "lk_m20", "lk_m30", "lk_m50", "lk_m100", "lk_m200", "lk_m500", "lk_m1000", "lk_p30", "lk_pw60", "lk_punl", "lk_retry"];
+
+function getLuckyPool() {
+  const saved = readJson("fq_lucky_pool", null);
+  if (Array.isArray(saved) && saved.length) {
+    return saved.filter(x => x && x.name && Number(x.weight) > 0);
+  }
+  const def = LUCKY_CANDIDATES.filter(c => DEFAULT_LUCKY_POOL_IDS.includes(c.id)).map(c => ({ ...c }));
+  const sum = def.reduce((a, b) => a + b.weight, 0);
+  return def.map(c => ({ ...c, weight: Math.round((c.weight / sum) * 1000) / 10 }));
+}
+
+function saveLuckyPool(pool) {
+  writeJson("fq_lucky_pool", pool);
+}
+
+function pickLuckyWeighted(pool) {
+  const total = pool.reduce((s, x) => s + Number(x.weight || 0), 0);
+  if (total <= 0) return pool[0];
+  let r = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) {
+    r -= Number(pool[i].weight || 0);
+    if (r <= 0) return pool[i];
+  }
+  return pool[pool.length - 1];
+}
+
+function playLuckyTick(progress) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    const freq = 360 + Math.round(progress * 520);
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.045);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.06);
+  } catch (_) {}
+}
+
+function playLuckyFanfare(isBig) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const seq = isBig
+      ? [523, 659, 784, 1046, 784, 1046, 1318, 1568]
+      : [523, 659, 784, 1046, 1318];
+    seq.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isBig ? "triangle" : "sine";
+      const t = now + idx * (isBig ? 0.085 : 0.075);
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.16, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.3);
+    });
+  } catch (_) {}
 }
 
 function getStarLogs(kidId) {
@@ -3718,6 +3927,8 @@ function renderShopTab(root) {
   root.appendChild(wGate);
 
   // ---- Lucky Gacha Box (20 Stars) ----
+  const luckyPool = getLuckyPool();
+  const luckyTotalW = luckyPool.reduce((s, x) => s + Number(x.weight || 0), 0) || 100;
   const lucky = document.createElement("div");
   lucky.className = "lucky-card";
   const lTitle = document.createElement("div");
@@ -3725,51 +3936,121 @@ function renderShopTab(root) {
   lTitle.textContent = "🎰 오늘의 두근두근 럭키 뽑기 (20⭐)";
   const lSub = document.createElement("div");
   lSub.className = "muted";
-  lSub.textContent = "꽝 없는 랜덤 선물! 간식, 폰 15분 추가, 보너스 별코인이 나와요";
+  lSub.textContent = "꽝 없는 100% 당첨! 용돈 즉시 적립 & 핸드폰 특권을 뽑아 보세요";
   const lRes = document.createElement("div");
   lRes.className = "lucky-result";
-  lRes.textContent = "버튼을 눌러 오늘의 행운을 뽑아 보세요!";
+  if (window._lastLuckyResult && window._lastLuckyResult.kid === kidId) {
+    lRes.classList.add("won");
+    lRes.innerHTML = `<div style="font-size:28px;line-height:1.1">${window._lastLuckyResult.emoji}</div><div>🎉 당첨! ${window._lastLuckyResult.name}</div>`;
+  } else {
+    lRes.innerHTML = `<div style="font-size:24px;line-height:1.1">🎁</div><div>버튼을 눌러 오늘의 행운을 뽑아 보세요!</div>`;
+  }
   const lBtn = document.createElement("button");
   lBtn.type = "button";
   lBtn.className = "btn btn-primary";
+  lBtn.style.width = "100%";
   lBtn.disabled = prof.stars < 20;
   lBtn.textContent = prof.stars >= 20 ? "🎲 20⭐로 럭키 뽑기 돌리기!" : "⭐ 20개가 모이면 돌릴 수 있어요";
+
+  let spinning = false;
   lBtn.addEventListener("click", (ev) => {
-    if (prof.stars < 20) return;
+    if (spinning || prof.stars < 20 || !luckyPool.length) return;
+    spinning = true;
+    lBtn.disabled = true;
+    lBtn.textContent = "🎰 두근두근 돌아가는 중...";
     prof.stars -= 20;
-    const pool = [
-      { emoji: "📱", name: "핸드폰 시간 +15분 보너스", type: "item" },
-      { emoji: "🍫", name: "달콤 간식 1개 교환권", type: "item" },
-      { emoji: "🌟", name: "대박 행운! 별코인 +30⭐", type: "stars", amount: 30 },
-      { emoji: "👑", name: "엄마·아빠 안마/칭찬 대박권", type: "item" },
-      { emoji: "🎮", name: "주말 게임/유튜브 20분 추가권", type: "item" },
-      { emoji: "✨", name: "보너스 별코인 +15⭐ 환급", type: "stars", amount: 15 }
-    ];
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    if (pick.type === "stars") {
-      prof.stars += pick.amount;
-      saveProfile(kidId, prof);
-    } else {
-      saveProfile(kidId, prof);
-      const claims = getClaims();
-      claims.unshift({
-        id: "cl_" + Date.now(),
-        kid: kidId,
-        kidName: kidMember.name,
-        emoji: pick.emoji,
-        name: "[럭키뽑기] " + pick.name,
-        cost: 20,
-        date: todayStr(),
-        status: "pending"
-      });
-      writeJson("fq_claims_list", claims);
-    }
-    playSfx("win");
-    burstConfetti(ev.clientX, ev.clientY);
-    showToast("🎉 당첨! " + pick.emoji + " " + pick.name);
-    render();
+    saveProfile(kidId, prof);
+
+    const pick = pickLuckyWeighted(luckyPool);
+    const totalSteps = 22;
+    let step = 0;
+    lRes.classList.remove("won");
+    lRes.classList.add("spinning");
+
+    const runStep = () => {
+      step++;
+      if (step < totalSteps) {
+        const preview = luckyPool[Math.floor(Math.random() * luckyPool.length)];
+        lRes.innerHTML = `<div style="font-size:28px;line-height:1.1">${preview.emoji}</div><div style="font-size:15px">${preview.name}</div>`;
+        playLuckyTick(step / totalSteps);
+        const delay = 45 + Math.round(Math.pow(step / totalSteps, 2.2) * 260);
+        setTimeout(runStep, delay);
+      } else {
+        lRes.classList.remove("spinning");
+        lRes.classList.add("won");
+        lRes.innerHTML = `<div style="font-size:32px;line-height:1.1">${pick.emoji}</div><div>🎉 당첨! ${pick.name}</div>`;
+        const isBig = Boolean(pick.rare) || (pick.type === "money" && Number(pick.amount) >= 100);
+        playLuckyFanfare(isBig);
+        burstConfetti(ev.clientX || window.innerWidth / 2, ev.clientY || window.innerHeight / 2);
+        if (isBig) {
+          setTimeout(() => burstConfetti((ev.clientX || window.innerWidth / 2) - 40, (ev.clientY || window.innerHeight / 2) - 30), 220);
+          setTimeout(() => burstConfetti((ev.clientX || window.innerWidth / 2) + 40, (ev.clientY || window.innerHeight / 2) - 30), 420);
+        }
+
+        if (pick.type === "money") {
+          const amt = Number(pick.amount || 0);
+          const al = getAllowanceData(kidId);
+          al.balance = (al.balance || 0) + amt;
+          if (!Array.isArray(al.logs)) al.logs = [];
+          const now = new Date();
+          const tStr = String(now.getMonth() + 1).padStart(2, "0") + "/" + String(now.getDate()).padStart(2, "0") + " " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+          al.logs.unshift({ id: "al_" + Date.now(), time: tStr, label: "🎰 럭키뽑기 당첨", amount: amt });
+          al.logs = al.logs.slice(0, 50);
+          saveAllowanceData(kidId, al);
+          showToast("🎉 당첨! 용돈통장에 +" + amt + "원 즉시 입금!");
+        } else if (pick.type === "stars") {
+          const amt = Number(pick.amount || 0);
+          prof.stars += amt;
+          saveProfile(kidId, prof);
+          addStarLog(kidId, "🎰 럭키뽑기 당첨: " + pick.name, amt);
+          showToast("🎉 당첨! " + pick.emoji + " " + pick.name);
+        } else {
+          const claims = getClaims();
+          claims.unshift({
+            id: "cl_" + Date.now(),
+            kid: kidId,
+            kidName: kidMember.name,
+            emoji: pick.emoji,
+            name: "[럭키뽑기] " + pick.name,
+            cost: 20,
+            date: todayStr(),
+            status: "pending"
+          });
+          writeJson("fq_claims_list", claims);
+          showToast("🎉 당첨! " + pick.emoji + " " + pick.name + " (보상함에 등록!)");
+        }
+        window._lastLuckyResult = { kid: kidId, emoji: pick.emoji, name: pick.name };
+        spinning = false;
+        setTimeout(() => render(), 1300);
+      }
+    };
+    runStep();
   });
-  lucky.append(lTitle, lSub, lRes, lBtn);
+
+  // 보상 메뉴판 & 확률표
+  const menuWrap = document.createElement("div");
+  menuWrap.className = "lucky-menu-wrap";
+  const menuHdr = document.createElement("div");
+  menuHdr.style.cssText = "font-size:13px;font-weight:800;color:#92400E;display:flex;justify-content:space-between;align-items:center;";
+  menuHdr.innerHTML = `<span>📋 럭키뽑기 보상 메뉴판 (${luckyPool.length}종)</span><span style="font-size:11px;color:#B45309;">꽝 없음 · 100%</span>`;
+  const menuGrid = document.createElement("div");
+  menuGrid.className = "lucky-menu-grid";
+  luckyPool.forEach(item => {
+    const pct = Math.round((Number(item.weight || 0) / luckyTotalW) * 1000) / 10;
+    const chip = document.createElement("div");
+    chip.className = "lucky-menu-chip" + (item.rare || (item.type === "money" && item.amount >= 100) ? " rare" : "");
+    const left = document.createElement("span");
+    left.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    left.textContent = item.emoji + " " + item.name;
+    const right = document.createElement("span");
+    right.className = "lucky-prob-badge";
+    right.textContent = pct + "%";
+    chip.append(left, right);
+    menuGrid.appendChild(chip);
+  });
+  menuWrap.append(menuHdr, menuGrid);
+
+  lucky.append(lTitle, lSub, lRes, lBtn, menuWrap);
   root.appendChild(lucky);
 
   // ---- Kids Public Wish Board (visible to whole family!) ----
@@ -5420,6 +5701,141 @@ function renderFamilyTab(root) {
     flLink.textContent = "🔗 Google Family Link 열어서 시간 풀어주기";
     flBox.appendChild(flLink);
     pCard.appendChild(flBox);
+
+    // Lucky Draw 50-item Picker (Parent Settings)
+    const lkAdminBox = document.createElement("div");
+    lkAdminBox.style.cssText = "margin-top:16px;padding:12px;border-radius:16px;background:#FFFBEB;border:2px solid #F59E0B;";
+    const lkAdminTitle = document.createElement("h3");
+    lkAdminTitle.className = "section-title";
+    lkAdminTitle.style.cssText = "font-size:16px;margin:0 0 4px;color:#92400E;";
+    lkAdminTitle.textContent = "🎰 럭키뽑기 보기 · 확률 고르기 (50종)";
+    const lkAdminSub = document.createElement("div");
+    lkAdminSub.className = "muted";
+    lkAdminSub.style.marginBottom = "10px";
+    lkAdminSub.textContent = "원하는 항목만 터치해서 체크하고 저장하면 아이들 게임 탭 메뉴판과 뽑기에 바로 반영돼요.";
+
+    const curPool = getLuckyPool();
+    const curMap = {};
+    curPool.forEach(x => { curMap[x.id] = x; });
+
+    const draftState = LUCKY_CANDIDATES.map(c => ({
+      ...c,
+      checked: Boolean(curMap[c.id]),
+      weight: curMap[c.id] ? Number(curMap[c.id].weight) : Number(c.weight)
+    }));
+
+    const summaryBar = document.createElement("div");
+    summaryBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#FFFFFF;padding:8px 10px;border-radius:10px;border:1px solid #FDE68A;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#92400E;";
+    const updateSummary = () => {
+      const sel = draftState.filter(x => x.checked);
+      const sum = Math.round(sel.reduce((s, x) => s + Number(x.weight || 0), 0) * 10) / 10;
+      summaryBar.innerHTML = `<span>선택됨: ${sel.length}개</span><span>확률 합계: ${sum}%</span>`;
+    };
+    updateSummary();
+
+    const catListWrap = document.createElement("div");
+    const cats = ["💵 용돈 환전", "📱 폰·게임 특권", "🍫 간식·면제 특권"];
+    cats.forEach(catName => {
+      const det = document.createElement("details");
+      det.open = true;
+      det.style.marginBottom = "8px";
+      const sumEl = document.createElement("summary");
+      sumEl.style.cssText = "font-weight:800;font-size:13.5px;color:#78350F;padding:6px 4px;cursor:pointer;";
+      sumEl.textContent = catName + " (" + draftState.filter(x => x.cat === catName).length + "종)";
+      det.appendChild(sumEl);
+
+      draftState.filter(x => x.cat === catName).forEach(item => {
+        const row = document.createElement("div");
+        row.className = "lucky-picker-row" + (item.checked ? " checked" : "");
+        const left = document.createElement("label");
+        left.style.cssText = "display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;font-size:13px;font-weight:700;color:#1F2937;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = item.checked;
+        cb.style.cssText = "width:18px;height:18px;accent-color:#D97706;flex-shrink:0;";
+        const lbl = document.createElement("span");
+        lbl.textContent = item.emoji + " " + item.name;
+        left.append(cb, lbl);
+
+        const right = document.createElement("div");
+        right.style.cssText = "display:flex;align-items:center;gap:3px;flex-shrink:0;";
+        const wInp = document.createElement("input");
+        wInp.type = "number";
+        wInp.step = "0.1";
+        wInp.min = "0.1";
+        wInp.value = item.weight;
+        wInp.style.cssText = "width:56px;padding:4px 6px;border-radius:8px;border:1px solid #D1D5DB;text-align:right;font-size:12px;font-weight:700;";
+        const pctSpan = document.createElement("span");
+        pctSpan.style.cssText = "font-size:12px;font-weight:700;color:#6B7280;";
+        pctSpan.textContent = "%";
+
+        cb.addEventListener("change", () => {
+          item.checked = cb.checked;
+          row.className = "lucky-picker-row" + (item.checked ? " checked" : "");
+          updateSummary();
+        });
+        wInp.addEventListener("click", (e) => e.stopPropagation());
+        wInp.addEventListener("input", () => {
+          const v = parseFloat(wInp.value);
+          item.weight = isNaN(v) || v <= 0 ? 0.1 : v;
+          updateSummary();
+        });
+
+        right.append(wInp, pctSpan);
+        row.append(left, right);
+        det.appendChild(row);
+      });
+      catListWrap.appendChild(det);
+    });
+
+    const lkBtnRow = document.createElement("div");
+    lkBtnRow.style.cssText = "display:flex;gap:8px;margin-top:10px;";
+    const normBtn = document.createElement("button");
+    normBtn.type = "button";
+    normBtn.className = "btn btn-soft";
+    normBtn.style.cssText = "flex:1;font-size:13px;";
+    normBtn.textContent = "⚖️ 100% 자동 맞춤";
+    normBtn.addEventListener("click", () => {
+      const sel = draftState.filter(x => x.checked);
+      if (!sel.length) { showToast("먼저 보기를 1개 이상 선택해 주세요!"); return; }
+      const sum = sel.reduce((s, x) => s + Number(x.weight || 0), 0);
+      if (sum <= 0) return;
+      let acc = 0;
+      sel.forEach((x, idx) => {
+        if (idx === sel.length - 1) {
+          x.weight = Math.max(0.1, Math.round((100 - acc) * 10) / 10);
+        } else {
+          x.weight = Math.max(0.1, Math.round((x.weight / sum) * 1000) / 10);
+          acc += x.weight;
+        }
+      });
+      saveLuckyPool(sel.map(({ checked, ...rest }) => rest));
+      showToast("확률 합계를 100%로 맞춰 저장했어요!");
+      render();
+    });
+
+    const saveLkBtn = document.createElement("button");
+    saveLkBtn.type = "button";
+    saveLkBtn.className = "btn btn-primary";
+    saveLkBtn.style.cssText = "flex:1.4;font-size:13px;";
+    saveLkBtn.textContent = "✅ 선택한 보기 저장하기";
+    saveLkBtn.addEventListener("click", () => {
+      const sel = draftState.filter(x => x.checked);
+      if (!sel.length) { showToast("최소 1개 이상 선택해 주세요!"); return; }
+      const sum = sel.reduce((s, x) => s + Number(x.weight || 0), 0);
+      const finalPool = sel.map(x => {
+        const { checked, ...rest } = x;
+        rest.weight = Math.max(0.1, Math.round((x.weight / sum) * 1000) / 10);
+        return rest;
+      });
+      saveLuckyPool(finalPool);
+      showToast("🎰 럭키뽑기 " + finalPool.length + "개 보기 저장 완료!");
+      render();
+    });
+    lkBtnRow.append(normBtn, saveLkBtn);
+
+    lkAdminBox.append(lkAdminTitle, lkAdminSub, summaryBar, catListWrap, lkBtnRow);
+    pCard.appendChild(lkAdminBox);
 
     // Pending reward claims
     const pendC = getClaims().filter(c => c.status === "pending");
