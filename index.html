@@ -5760,25 +5760,28 @@ function renderFamilyTab(root) {
     flBox.appendChild(flLink);
     pCard.appendChild(flBox);
 
-    // Lucky Draw History & Cancel (Parent Audit)
-    const lkLogTitle = document.createElement("h3");
-    lkLogTitle.className = "section-title";
-    lkLogTitle.style.cssText = "font-size:16px;margin:16px 0 6px;";
-    lkLogTitle.textContent = "🎰 럭키뽑기 내역 · 취소";
-    pCard.appendChild(lkLogTitle);
-
+    // Lucky Draw History & Cancel (Parent Audit - Collapsible)
     const lkLogsList = getLuckyLogs();
     const linkedClaimIds = new Set(lkLogsList.map(x => x.claimId).filter(Boolean));
     const legacyLkClaims = getClaims().filter(c => String(c.name || "").startsWith("[럭키뽑기]") && !linkedClaimIds.has(c.id));
+    const totalLkHistCount = lkLogsList.length + legacyLkClaims.length;
 
-    if (!lkLogsList.length && !legacyLkClaims.length) {
+    const lkLogDetails = document.createElement("details");
+    lkLogDetails.style.cssText = "margin-top:14px;padding:10px 12px;border-radius:14px;background:#F9FAFB;border:1px solid #E5E7EB;";
+    const lkLogSummary = document.createElement("summary");
+    lkLogSummary.style.cssText = "font-family:Jua,Pretendard,sans-serif;font-size:15.5px;color:#1F2937;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;";
+    lkLogSummary.innerHTML = `<span>🎰 럭키뽑기 내역 · 취소 (${totalLkHistCount}건)</span><span style="font-size:12px;color:#6B7280;font-family:Pretendard,sans-serif;">▼ 눌러서 펼치기</span>`;
+    lkLogDetails.appendChild(lkLogSummary);
+
+    const lkLogInner = document.createElement("div");
+    lkLogInner.style.marginTop = "10px";
+    if (!totalLkHistCount) {
       const emLk = document.createElement("div");
       emLk.className = "muted";
-      emLk.style.marginBottom = "10px";
       emLk.textContent = "아직 럭키뽑기 내역이 없어요.";
-      pCard.appendChild(emLk);
+      lkLogInner.appendChild(emLk);
     } else {
-      lkLogsList.slice(0, 15).forEach(lg => {
+      lkLogsList.slice(0, 20).forEach(lg => {
         const r = document.createElement("div");
         r.className = "bday-row";
         r.style.cssText = "gap:8px;align-items:center;" + (lg.canceled ? "opacity:0.55;" : "");
@@ -5800,7 +5803,7 @@ function renderFamilyTab(root) {
           });
           r.appendChild(cBtn);
         }
-        pCard.appendChild(r);
+        lkLogInner.appendChild(r);
       });
       legacyLkClaims.forEach(c => {
         const r = document.createElement("div");
@@ -5824,25 +5827,30 @@ function renderFamilyTab(root) {
           render();
         });
         r.append(txt, cBtn);
-        pCard.appendChild(r);
+        lkLogInner.appendChild(r);
       });
     }
+    lkLogDetails.appendChild(lkLogInner);
+    pCard.appendChild(lkLogDetails);
 
-    // Lucky Draw 50-item Picker (Parent Settings)
-    const lkAdminBox = document.createElement("div");
-    lkAdminBox.style.cssText = "margin-top:16px;padding:12px;border-radius:16px;background:#FFFBEB;border:2px solid #F59E0B;";
-    const lkAdminTitle = document.createElement("h3");
-    lkAdminTitle.className = "section-title";
-    lkAdminTitle.style.cssText = "font-size:16px;margin:0 0 4px;color:#92400E;";
-    lkAdminTitle.textContent = "🎰 럭키뽑기 보기 · 확률 고르기 (50종)";
-    const lkAdminSub = document.createElement("div");
-    lkAdminSub.className = "muted";
-    lkAdminSub.style.marginBottom = "10px";
-    lkAdminSub.textContent = "원하는 항목만 터치해서 체크하고 저장하면 아이들 게임 탭 메뉴판과 뽑기에 바로 반영돼요.";
-
+    // Lucky Draw 50-item Picker (Parent Settings - Collapsible)
     const curPool = getLuckyPool();
     const curMap = {};
     curPool.forEach(x => { curMap[x.id] = x; });
+
+    const lkAdminBox = document.createElement("details");
+    lkAdminBox.style.cssText = "margin-top:12px;padding:12px;border-radius:16px;background:#FFFBEB;border:2px solid #F59E0B;";
+    const lkAdminSummary = document.createElement("summary");
+    lkAdminSummary.style.cssText = "font-family:Jua,Pretendard,sans-serif;font-size:15.5px;color:#92400E;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;";
+    lkAdminSummary.innerHTML = `<span>🎰 럭키뽑기 보기 · 확률 설정 (${curPool.length}종 적용중)</span><span style="font-size:12px;color:#B45309;font-family:Pretendard,sans-serif;">▼ 눌러서 펼치기</span>`;
+    lkAdminBox.appendChild(lkAdminSummary);
+
+    const lkAdminInner = document.createElement("div");
+    lkAdminInner.style.marginTop = "10px";
+    const lkAdminSub = document.createElement("div");
+    lkAdminSub.className = "muted";
+    lkAdminSub.style.marginBottom = "10px";
+    lkAdminSub.textContent = "원하는 항목만 터치해서 체크하고 저장하면 확률이 100%로 자동 재계산돼 바로 반영돼요.";
 
     const draftState = LUCKY_CANDIDATES.map(c => ({
       ...c,
@@ -5850,12 +5858,29 @@ function renderFamilyTab(root) {
       weight: curMap[c.id] ? Number(curMap[c.id].weight) : Number(c.weight)
     }));
 
+    const normalizeTo100 = (list) => {
+      const sum = list.reduce((s, x) => s + Number(x.weight || 0), 0);
+      if (sum <= 0) return list;
+      const res = list.map(x => ({
+        ...x,
+        weight: Math.max(0.1, Math.round((Number(x.weight) / sum) * 1000) / 10)
+      }));
+      const curSum = Math.round(res.reduce((s, x) => s + x.weight, 0) * 10) / 10;
+      const diff = Math.round((100.0 - curSum) * 10) / 10;
+      if (diff !== 0 && res.length) {
+        let maxIdx = 0;
+        res.forEach((x, idx) => { if (x.weight > res[maxIdx].weight) maxIdx = idx; });
+        res[maxIdx].weight = Math.max(0.1, Math.round((res[maxIdx].weight + diff) * 10) / 10);
+      }
+      return res;
+    };
+
     const summaryBar = document.createElement("div");
     summaryBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#FFFFFF;padding:8px 10px;border-radius:10px;border:1px solid #FDE68A;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#92400E;";
     const updateSummary = () => {
       const sel = draftState.filter(x => x.checked);
       const sum = Math.round(sel.reduce((s, x) => s + Number(x.weight || 0), 0) * 10) / 10;
-      summaryBar.innerHTML = `<span>선택됨: ${sel.length}개</span><span>확률 합계: ${sum}%</span>`;
+      summaryBar.innerHTML = `<span>선택됨: ${sel.length}개</span><span>합계 ${sum}% → 저장 시 100% 자동 맞춤</span>`;
     };
     updateSummary();
 
@@ -5924,19 +5949,9 @@ function renderFamilyTab(root) {
     normBtn.addEventListener("click", () => {
       const sel = draftState.filter(x => x.checked);
       if (!sel.length) { showToast("먼저 보기를 1개 이상 선택해 주세요!"); return; }
-      const sum = sel.reduce((s, x) => s + Number(x.weight || 0), 0);
-      if (sum <= 0) return;
-      let acc = 0;
-      sel.forEach((x, idx) => {
-        if (idx === sel.length - 1) {
-          x.weight = Math.max(0.1, Math.round((100 - acc) * 10) / 10);
-        } else {
-          x.weight = Math.max(0.1, Math.round((x.weight / sum) * 1000) / 10);
-          acc += x.weight;
-        }
-      });
-      saveLuckyPool(sel.map(({ checked, ...rest }) => rest));
-      showToast("확률 합계를 100%로 맞춰 저장했어요!");
+      const finalPool = normalizeTo100(sel.map(({ checked, ...rest }) => rest));
+      saveLuckyPool(finalPool);
+      showToast("확률 합계를 정확히 100.0%로 맞춰 저장했어요!");
       render();
     });
 
@@ -5948,19 +5963,15 @@ function renderFamilyTab(root) {
     saveLkBtn.addEventListener("click", () => {
       const sel = draftState.filter(x => x.checked);
       if (!sel.length) { showToast("최소 1개 이상 선택해 주세요!"); return; }
-      const sum = sel.reduce((s, x) => s + Number(x.weight || 0), 0);
-      const finalPool = sel.map(x => {
-        const { checked, ...rest } = x;
-        rest.weight = Math.max(0.1, Math.round((x.weight / sum) * 1000) / 10);
-        return rest;
-      });
+      const finalPool = normalizeTo100(sel.map(({ checked, ...rest }) => rest));
       saveLuckyPool(finalPool);
-      showToast("🎰 럭키뽑기 " + finalPool.length + "개 보기 저장 완료!");
+      showToast("🎰 럭키뽑기 " + finalPool.length + "개 보기 (합계 100%) 저장 완료!");
       render();
     });
     lkBtnRow.append(normBtn, saveLkBtn);
 
-    lkAdminBox.append(lkAdminTitle, lkAdminSub, summaryBar, catListWrap, lkBtnRow);
+    lkAdminInner.append(lkAdminSub, summaryBar, catListWrap, lkBtnRow);
+    lkAdminBox.appendChild(lkAdminInner);
     pCard.appendChild(lkAdminBox);
 
     // Pending reward claims
