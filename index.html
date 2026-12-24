@@ -2240,14 +2240,13 @@ function renderHero() {
   area.appendChild(card);
 }
 
-function toggleQuest(q, ev) {
+function toggleQuest(q, ev, targetKidId) {
   const today = todayStr();
-  const _tkCur = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
-  const cur = getQuestStatus(today, q.id, _tkCur);
+  const _tk = targetKidId || ((q.who && q.who !== "both") ? q.who : (isKidLockedMode() ? deviceRole : "eunwoo"));
+  const cur = getQuestStatus(today, q.id, _tk);
   const auto = getAutoApprove();
 
   if (cur === "todo") {
-    const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
     if (auto) {
       setQuestStatus(today, q.id, "approved", _tk);
       const prof = getProfile(_tk);
@@ -2267,7 +2266,6 @@ function toggleQuest(q, ev) {
       showToast("완료 체크! 엄마·아빠 확인 후 별코인이 들어와요 ✨");
     }
   } else if (cur === "pending") {
-    const _tk = (q.kid && q.kid !== "both") ? q.kid : (typeof kidId !== "undefined" ? kidId : selectedChild);
     setQuestStatus(today, q.id, "todo", _tk);
     showToast("완료를 취소했어요.");
   } else {
@@ -3051,7 +3049,7 @@ function renderQuestsTab(root) {
     rw.textContent = "+" + q.stars + "⭐";
 
     btn.append(chk, body, rw);
-    btn.addEventListener("click", (ev) => toggleQuest(q, ev));
+    btn.addEventListener("click", (ev) => toggleQuest(q, ev, kidId));
     wrap.appendChild(btn);
 
     // Photo proof & quick timer row
@@ -5774,9 +5772,10 @@ function checkScheduleAlarms() {
   const curMin = now.getHours() * 60 + now.getMinutes();
 
   // 시간이 정해진 퀘스트(예: 밤 9시 양치하기) 알람 체크
+  const curAlarmKid = isKidLockedMode() ? deviceRole : "all";
   getQuests().forEach(q => {
     if (!q.alarmTime) return;
-    if (selectedChild !== "all" && q.who !== "both" && q.who !== selectedChild) return;
+    if (curAlarmKid !== "all" && q.who !== "both" && q.who !== curAlarmKid) return;
     const [qh, qm] = q.alarmTime.split(":").map(Number);
     const diff = (qh * 60 + qm) - curMin;
     if (diff === 5 && !alarmNotified["q5_" + today + "_" + q.id]) {
