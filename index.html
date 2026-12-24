@@ -2256,11 +2256,15 @@ function toggleQuest(q, ev) {
       prof.xp += q.stars;
       saveProfile(_tk, prof);
       addStarLog(_tk, "✅ 퀘스트: " + q.title, q.stars);
+      playSfx("win");
       burstConfetti(ev.clientX, ev.clientY);
+      showCheerBanner("+" + q.stars + "⭐ 획득!");
       showToast("완료! +" + q.stars + "⭐ 지급됐어요!");
     } else {
       setQuestStatus(today, q.id, "pending");
+      playSfx("win");
       burstConfetti(ev.clientX, ev.clientY);
+      showCheerBanner("엄마·아빠 확인 대기중 ✨");
       showToast("완료 체크! 엄마·아빠 확인 후 별코인이 들어와요 ✨");
     }
   } else if (cur === "pending") {
@@ -2275,26 +2279,117 @@ function toggleQuest(q, ev) {
 
 
 // ---- Sound Effects (Web Audio API, no external files) ----
+// ---- Sound Effects (Web Audio API, 6 random celebration sounds + clap) ----
+function playClapBurst(ctx, t) {
+  try {
+    const bufSize = Math.floor(ctx.sampleRate * 0.08);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = "bandpass";
+    filt.frequency.value = 1400;
+    filt.Q.value = 1.1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+    src.connect(filt); filt.connect(g); g.connect(ctx.destination);
+    src.start(t);
+  } catch (_) {}
+}
+
 function playSfx(type) {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    const notes = type === "win" ? [523, 659, 784, 1046] : type === "warn" ? [980, 720, 980, 720, 980, 720] : type === "alarm" ? [880, 660, 880, 660] : [587, 880];
-    notes.forEach((freq, idx) => {
+
+    if (type === "warn" || type === "alarm") {
+      const notes = type === "warn" ? [980, 720, 980, 720, 980, 720] : [880, 660, 880, 660];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.18);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09); osc.stop(now + idx * 0.09 + 0.2);
+      });
+      return;
+    }
+
+    if (type === "ok") {
+      const okPools = [
+        [587, 880],
+        [659, 988],
+        [523, 784, 1046]
+      ];
+      const seq = okPools[Math.floor(Math.random() * okPools.length)];
+      seq.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.13, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.16);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.18);
+      });
+      return;
+    }
+
+    // "win" / celebration: 6 random cheerful variations!
+    const variant = Math.floor(Math.random() * 6);
+    const melPools = [
+      { notes: [523, 659, 784, 1046], step: 0.085, wave: "triangle", claps: [0.0, 0.13, 0.26] },
+      { notes: [988, 1319, 1568], step: 0.075, wave: "sine", claps: [0.16, 0.28] },
+      { notes: [587, 740, 880, 1175], step: 0.08, wave: "triangle", claps: [0.05, 0.18, 0.31, 0.43] },
+      { notes: [659, 784, 880, 1046, 1319], step: 0.07, wave: "sine", claps: [0.22, 0.34] },
+      { notes: [523, 523, 659, 784, 1046], step: 0.08, wave: "triangle", claps: [0.0, 0.12, 0.24, 0.36] },
+      { notes: [440, 554, 659, 880, 1108], step: 0.075, wave: "triangle", claps: [0.18, 0.3, 0.42] }
+    ];
+    const pick = melPools[variant];
+    pick.notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = (type === "alarm" || type === "warn") ? "square" : "triangle";
-      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-      gain.gain.setValueAtTime(0.12, now + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.09);
-      osc.stop(now + idx * 0.09 + 0.2);
+      osc.type = pick.wave;
+      osc.frequency.setValueAtTime(freq, now + idx * pick.step);
+      gain.gain.setValueAtTime(0.14, now + idx * pick.step);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * pick.step + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * pick.step); osc.stop(now + idx * pick.step + 0.24);
     });
+    (pick.claps || []).forEach(ct => playClapBurst(ctx, now + ct));
   } catch (e) {}
+}
+
+function showCheerBanner(subText) {
+  const cheers = [
+    "👏 너무 잘했어요! 짝짝짝! 🎉",
+    "🌟 최고야! 오늘도 멋지게 해냈네! 👏",
+    "🥳 대단해요! 박수 짝짝짝! ✨",
+    "🏆 짱이다! 기분 최고! 🎊",
+    "💖 역시 우리 집 보물! 너무 잘했어! 👏"
+  ];
+  const msg = cheers[Math.floor(Math.random() * cheers.length)];
+  const old = document.getElementById("cheerBannerPop");
+  if (old) old.remove();
+  const pop = document.createElement("div");
+  pop.id = "cheerBannerPop";
+  pop.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%) scale(0.9);z-index:9999;background:linear-gradient(135deg,#FFF7ED,#FEF08A);border:3px solid #F59E0B;border-radius:20px;padding:14px 22px;box-shadow:0 12px 30px rgba(0,0,0,0.22);text-align:center;pointer-events:none;transition:transform .2s ease,opacity .25s ease;";
+  pop.innerHTML = "<div style='font-size:18px;font-weight:900;color:#9A3412;'>" + msg + "</div>" +
+    (subText ? "<div style='font-size:13px;font-weight:800;color:#B45309;margin-top:4px;'>" + subText + "</div>" : "");
+  document.body.appendChild(pop);
+  requestAnimationFrame(() => { pop.style.transform = "translateX(-50%) scale(1.04)"; });
+  clearTimeout(window.__cheerPopTimer);
+  window.__cheerPopTimer = setTimeout(() => {
+    pop.style.opacity = "0";
+    setTimeout(() => { if (pop.parentNode) pop.remove(); }, 250);
+  }, 1650);
 }
 
 // ---- Mission Timer State ----
@@ -2966,6 +3061,171 @@ function renderQuestsTab(root) {
     list.appendChild(wrap);
   }
   root.appendChild(list);
+
+  // ---- 🌟 Praise Menu Board (Bonus Voluntary Quests) ----
+  {
+    const DEFAULT_PRAISE = [
+      { id: "pm1", cat: "집안일", emoji: "🧹", title: "식탁·방 정리 돕기", stars: 10 },
+      { id: "pm2", cat: "집안일", emoji: "♻️", title: "분리수거 같이 하기", stars: 15 },
+      { id: "pm3", cat: "집안일", emoji: "👕", title: "빨래 개기 돕기", stars: 15 },
+      { id: "pm4", cat: "집안일", emoji: "👟", title: "신발장 가지런히 정리", stars: 10 },
+      { id: "pm5", cat: "배려", emoji: "🤝", title: "남매끼리 사이좋게 양보", stars: 15 },
+      { id: "pm6", cat: "배려", emoji: "🙇", title: "어른께 먼저 인사 잘하기", stars: 10 },
+      { id: "pm7", cat: "배려", emoji: "🛍️", title: "심부름 씩씩하게 다녀오기", stars: 15 },
+      { id: "pm8", cat: "배려", emoji: "💬", title: "고운 말·다정한 말 쓰기", stars: 10 },
+      { id: "pm9", cat: "스스로", emoji: "📖", title: "책 1권 더 읽기", stars: 15 },
+      { id: "pm10", cat: "스스로", emoji: "🎒", title: "스스로 가방·준비물 챙기기", stars: 10 },
+      { id: "pm11", cat: "스스로", emoji: "🥦", title: "편식 없이 한 그릇 뚝딱", stars: 10 },
+      { id: "pm12", cat: "스스로", emoji: "⏰", title: "아침에 스스로 일어나기", stars: 10 }
+    ];
+    const menuItems = readJson("fq_praise_menu", DEFAULT_PRAISE);
+    const reqs = readJson("fq_praise_reqs", []);
+    if (!window._praiseCat) window._praiseCat = "전체";
+
+    const pCard = document.createElement("div");
+    pCard.className = "card";
+    pCard.style.marginTop = "12px";
+    pCard.style.marginBottom = "12px";
+    pCard.style.background = "linear-gradient(135deg, #FFFBEB, #FFF7ED)";
+    pCard.style.border = "2px solid #FDBA74";
+
+    const pHead = document.createElement("div");
+    pHead.style.display = "flex";
+    pHead.style.justifyContent = "space-between";
+    pHead.style.alignItems = "center";
+    pHead.style.marginBottom = "6px";
+    pHead.innerHTML = "<div style='font-weight:900;font-size:16px;color:#9A3412;'>🌟 칭찬 메뉴판 (하고 싶을 때 도전!)</div><span style='font-size:11.5px;font-weight:800;color:#C2410C;'>누르면 바로 신청돼요</span>";
+    pCard.appendChild(pHead);
+
+    const catRow = document.createElement("div");
+    catRow.className = "pill-row";
+    catRow.style.marginBottom = "8px";
+    ["전체", "집안일", "배려", "스스로"].forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "timer-preset-btn" + (window._praiseCat === c ? " active" : "");
+      b.textContent = c === "집안일" ? "🧹 집안일" : c === "배려" ? "🤝 배려" : c === "스스로" ? "📖 스스로" : "✨ 전체";
+      b.addEventListener("click", () => { window._praiseCat = c; render(); });
+      catRow.appendChild(b);
+    });
+    pCard.appendChild(catRow);
+
+    const grid = document.createElement("div");
+    grid.style.display = "grid";
+    grid.style.gridTemplateColumns = "repeat(2, 1fr)";
+    grid.style.gap = "7px";
+
+    const filteredMenu = menuItems.filter(m => window._praiseCat === "전체" || m.cat === window._praiseCat);
+    filteredMenu.forEach(item => {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.style.cssText = "text-align:left;padding:9px 10px;border-radius:12px;border:1.5px solid #FED7AA;background:#FFFFFF;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:0 2px 4px rgba(0,0,0,0.03);";
+      tile.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;width:100%;'><span style='font-size:18px;'>" + (item.emoji || "🌟") + "</span><span style='font-size:11.5px;font-weight:900;color:#EA580C;background:#FFEDD5;padding:2px 6px;border-radius:999px;'>+" + item.stars + "⭐</span></div>" +
+        "<div style='font-size:12.5px;font-weight:800;color:#1F2937;line-height:1.3;'>" + item.title + "</div>";
+      tile.addEventListener("click", (ev) => {
+        const curReqs = readJson("fq_praise_reqs", []);
+        if (!isKidLockedMode() && parentUnlocked) {
+          const p = getProfile(kidId);
+          p.stars += Number(item.stars || 10);
+          saveProfile(kidId, p);
+          addStarLog(kidId, "🌟 칭찬메뉴: " + item.title, Number(item.stars || 10));
+          playSfx("win");
+          burstConfetti(ev.clientX, ev.clientY);
+          showCheerBanner("🌟 " + item.title + " +" + item.stars + "⭐!");
+          showToast("👏 칭찬 +" + item.stars + "⭐ 바로 지급했어요!");
+        } else {
+          curReqs.unshift({
+            id: "pr_" + Date.now(),
+            kid: kidId,
+            kidName: kidMember.name,
+            emoji: item.emoji || "🌟",
+            title: item.title,
+            stars: Number(item.stars || 10),
+            date: today,
+            status: "pending"
+          });
+          writeJson("fq_praise_reqs", curReqs.slice(0, 30));
+          playSfx("win");
+          burstConfetti(ev.clientX, ev.clientY);
+          showCheerBanner("👏 도전 신청 완료! 짝짝짝!");
+          showToast("엄마·아빠에게 칭찬 신청했어요! ✨");
+        }
+        render();
+      });
+      grid.appendChild(tile);
+    });
+    pCard.appendChild(grid);
+
+    // Pending Praise Requests (visible to kids as status & parents for 1-tap approval)
+    const kidReqs = reqs.filter(r => r.kid === kidId && r.status === "pending");
+    if (kidReqs.length) {
+      const rqBox = document.createElement("div");
+      rqBox.style.marginTop = "10px";
+      rqBox.style.paddingTop = "8px";
+      rqBox.style.borderTop = "1px dashed #FDBA74";
+      kidReqs.forEach(r => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:12px;";
+        row.innerHTML = "<span>⏳ <strong>" + r.emoji + " " + r.title + "</strong> (+" + r.stars + "⭐)</span>";
+        if (!isKidLockedMode()) {
+          const btns = document.createElement("div");
+          btns.style.display = "flex"; btns.style.gap = "4px";
+          const okB = document.createElement("button");
+          okB.type = "button"; okB.className = "q-mini-btn has-photo"; okB.textContent = "👏 승인";
+          okB.addEventListener("click", (ev) => {
+            const listR = readJson("fq_praise_reqs", []);
+            const t = listR.find(x => x.id === r.id);
+            if (t && t.status === "pending") {
+              t.status = "approved";
+              writeJson("fq_praise_reqs", listR);
+              const p = getProfile(kidId);
+              p.stars += Number(t.stars || 10);
+              saveProfile(kidId, p);
+              addStarLog(kidId, "🌟 칭찬메뉴: " + t.title, Number(t.stars || 10));
+              playSfx("win");
+              burstConfetti(ev.clientX, ev.clientY);
+              showCheerBanner("👏 칭찬 승인 +" + t.stars + "⭐!");
+              render();
+            }
+          });
+          const noB = document.createElement("button");
+          noB.type = "button"; noB.className = "q-mini-btn"; noB.textContent = "취소";
+          noB.addEventListener("click", () => {
+            const listR = readJson("fq_praise_reqs", []).filter(x => x.id !== r.id);
+            writeJson("fq_praise_reqs", listR);
+            render();
+          });
+          btns.append(okB, noB);
+          row.appendChild(btns);
+        }
+        rqBox.appendChild(row);
+      });
+      pCard.appendChild(rqBox);
+    }
+
+    if (!isKidLockedMode()) {
+      const addRow = document.createElement("div");
+      addRow.style.cssText = "display:flex;gap:5px;margin-top:8px;padding-top:8px;border-top:1px dashed #FDBA74;";
+      const pTitleInp = document.createElement("input");
+      pTitleInp.className = "input"; pTitleInp.placeholder = "+ 새 칭찬 메뉴 (예: 책상 닦기)"; pTitleInp.style.flex = "1";
+      const pStarInp = document.createElement("input");
+      pStarInp.type = "number"; pStarInp.className = "input"; pStarInp.value = "10"; pStarInp.style.width = "64px";
+      const pAddBtn = document.createElement("button");
+      pAddBtn.type = "button"; pAddBtn.className = "btn btn-primary"; pAddBtn.style.fontSize = "11.5px"; pAddBtn.textContent = "추가";
+      pAddBtn.addEventListener("click", () => {
+        const t = pTitleInp.value.trim();
+        if (!t) return;
+        const curM = readJson("fq_praise_menu", DEFAULT_PRAISE);
+        curM.push({ id: "pm_" + Date.now(), cat: window._praiseCat === "전체" ? "집안일" : window._praiseCat, emoji: "🌟", title: t, stars: Number(pStarInp.value || 10) });
+        writeJson("fq_praise_menu", curM);
+        showToast("칭찬 메뉴를 추가했어요!");
+        render();
+      });
+      addRow.append(pTitleInp, pStarInp, pAddBtn);
+      pCard.appendChild(addRow);
+    }
+    root.appendChild(pCard);
+  }
 
   // ---- Phone Time Unlock Request (Family Link Helper) ----
   const ulCard = document.createElement("div");
