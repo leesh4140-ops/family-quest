@@ -2497,34 +2497,72 @@ function completeTimerMission(kidId, ev) {
 }
 
 // ---- Photo Proof Helpers ----
+function getQuestPhotos(dateStr, qId) {
+  const raw = cloudGet("fq_photo_" + dateStr + "_" + qId);
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  if (typeof raw === "string") {
+    if (raw.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter(Boolean);
+      } catch (e) {}
+    }
+    return [raw];
+  }
+  return [];
+}
 function getQuestPhoto(dateStr, qId) {
-  return cloudGet("fq_photo_" + dateStr + "_" + qId) || "";
+  return getQuestPhotos(dateStr, qId)[0] || "";
 }
-function setQuestPhoto(dateStr, qId, dataUrl) {
-  cloudSet("fq_photo_" + dateStr + "_" + qId, dataUrl);
+function setQuestPhotos(dateStr, qId, arr) {
+  const clean = (arr || []).filter(Boolean);
+  if (!clean.length) {
+    cloudDel("fq_photo_" + dateStr + "_" + qId);
+  } else {
+    cloudSet("fq_photo_" + dateStr + "_" + qId, JSON.stringify(clean));
+  }
 }
-function compressAndSavePhoto(file, dateStr, qId) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxW = 480;
-      const scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
-      setQuestPhoto(dateStr, qId, dataUrl);
-      playSfx("ok");
-      showToast("📸 인증 사진이 올라갔어요! 엄마·아빠도 바로 볼 수 있어요.");
-      render();
+function compressSingleFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 480;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.65));
+      };
+      img.onerror = () => resolve(null);
+      img.src = e.target.result;
     };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+async function compressAndSavePhotos(fileList, dateStr, qId) {
+  const files = Array.from(fileList || []).filter(Boolean);
+  if (!files.length) return;
+  const existing = getQuestPhotos(dateStr, qId);
+  const maxTotal = 10;
+  const remain = Math.max(0, maxTotal - existing.length);
+  if (!remain) {
+    showToast("📸 인증 사진은 최대 " + maxTotal + "장까지 올릴 수 있어요!");
+    return;
+  }
+  const picked = files.slice(0, remain);
+  const results = (await Promise.all(picked.map(compressSingleFile))).filter(Boolean);
+  if (!results.length) return;
+  const next = existing.concat(results);
+  setQuestPhotos(dateStr, qId, next);
+  playSfx("ok");
+  showToast("📸 인증 사진 " + results.length + "장이 올라갔어요! (총 " + next.length + "장)");
+  render();
 }
 function openPhotoModal(src) {
   let modal = document.getElementById("photoModal");
@@ -3019,40 +3057,61 @@ function renderQuestsTab(root) {
     const tools = document.createElement("div");
     tools.className = "quest-tools";
 
-    const photo = getQuestPhoto(today, q.id);
+    const photos = getQuestPhotos(today, q.id);
     const fileInp = document.createElement("input");
     fileInp.type = "file";
     fileInp.accept = "image/*";
-    fileInp.capture = "environment";
+    fileInp.multiple = true;
     fileInp.style.display = "none";
-    fileInp.addEventListener("change", (ev) => compressAndSavePhoto(ev.target.files[0], today, q.id));
+    fileInp.addEventListener("change", (ev) => {
+      compressAndSavePhotos(ev.target.files, today, q.id);
+      fileInp.value = "";
+    });
 
     const pBtn = document.createElement("button");
     pBtn.type = "button";
-    pBtn.className = "q-mini-btn" + (photo ? " has-photo" : "");
-    pBtn.textContent = photo ? "📸 인증사진 다시 올리기" : "📸 사진 찍어 인증하기";
+    pBtn.className = "q-mini-btn" + (photos.length ? " has-photo" : "");
+    pBtn.textContent = photos.length ? "📸 사진 더 올리기 (" + photos.length + "장)" : "📸 사진 찍어 인증하기";
     pBtn.addEventListener("click", () => fileInp.click());
 
     tools.append(fileInp, pBtn);
 
-    if (photo) {
-      const thumb = document.createElement("img");
-      thumb.src = photo;
-      thumb.className = "q-thumb";
-      thumb.alt = "인증사진";
-      thumb.addEventListener("click", () => openPhotoModal(photo));
+    if (photos.length) {
+      photos.forEach((phSrc, idx) => {
+        const thumbWrap = document.createElement("div");
+        thumbWrap.style.cssText = "position:relative;display:inline-flex;align-items:center;";
+        const thumb = document.createElement("img");
+        thumb.src = phSrc;
+        thumb.className = "q-thumb";
+        thumb.alt = "인증사진 " + (idx + 1);
+        thumb.addEventListener("click", () => openPhotoModal(phSrc));
+        const xBtn = document.createElement("button");
+        xBtn.type = "button";
+        xBtn.textContent = "×";
+        xBtn.title = "이 사진 삭제";
+        xBtn.style.cssText = "position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:999px;border:none;background:#EF4444;color:#fff;font-size:11px;line-height:16px;padding:0;cursor:pointer;";
+        xBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const next = getQuestPhotos(today, q.id).filter((_, i) => i !== idx);
+          setQuestPhotos(today, q.id, next);
+          showToast("선택한 사진을 삭제했어요!");
+          render();
+        });
+        thumbWrap.append(thumb, xBtn);
+        tools.append(thumbWrap);
+      });
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "q-mini-btn";
       delBtn.style.color = "#DC2626";
       delBtn.style.borderColor = "#FCA5A5";
-      delBtn.textContent = "🗑️ 삭제";
+      delBtn.textContent = "🗑️ 전체 삭제";
       delBtn.addEventListener("click", () => {
         cloudDel("fq_photo_" + today + "_" + q.id);
-        showToast("인증 사진을 삭제했어요!");
+        showToast("인증 사진을 모두 삭제했어요!");
         render();
       });
-      tools.append(thumb, delBtn);
+      tools.append(delBtn);
     }
 
     if (q.timerMin || q.title.includes("15분")) {
@@ -5152,12 +5211,16 @@ function renderFamilyTab(root) {
         l.style.display = "flex";
         l.style.alignItems = "center";
         l.style.gap = "8px";
-        const ph = getQuestPhoto(today, q.id);
-        if (ph) {
-          const im = document.createElement("img");
-          im.src = ph;
-          im.className = "q-thumb";
-          im.addEventListener("click", () => openPhotoModal(ph));
+        const phs = getQuestPhotos(today, q.id);
+        if (phs.length) {
+          phs.forEach((ph, idx) => {
+            const im = document.createElement("img");
+            im.src = ph;
+            im.className = "q-thumb";
+            im.alt = "인증사진 " + (idx + 1);
+            im.addEventListener("click", () => openPhotoModal(ph));
+            l.append(im);
+          });
           const pDel = document.createElement("button");
           pDel.type = "button";
           pDel.className = "q-mini-btn";
@@ -5169,7 +5232,7 @@ function renderFamilyTab(root) {
             showToast("인증 사진을 삭제했어요!");
             render();
           });
-          l.append(im, pDel);
+          l.append(pDel);
         }
         const txt = document.createElement("span");
         txt.textContent = kid.name + " · " + q.title + " (+" + q.stars + "⭐)";
