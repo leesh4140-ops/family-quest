@@ -5248,41 +5248,18 @@ function renderFamilyTab(root) {
       pendItems.forEach(({ q, kId }) => {
         const kid = MEMBERS.find(x => x.id === kId) || { id: kId, name: "공통" };
         const row = document.createElement("div");
-        row.className = "bday-row";
-        const l = document.createElement("div");
-        l.style.display = "flex";
-        l.style.alignItems = "center";
-        l.style.gap = "8px";
-        const phs = getQuestPhotos(today, q.id, kid.id);
-        if (phs.length) {
-          phs.forEach((ph, idx) => {
-            const im = document.createElement("img");
-            im.src = ph;
-            im.className = "q-thumb";
-            im.alt = "인증사진 " + (idx + 1);
-            im.addEventListener("click", () => openPhotoModal(ph));
-            l.append(im);
-          });
-          const pDel = document.createElement("button");
-          pDel.type = "button";
-          pDel.className = "q-mini-btn";
-          pDel.style.color = "#DC2626";
-          pDel.style.borderColor = "#FCA5A5";
-          pDel.textContent = "🗑️ 사진 삭제";
-          pDel.addEventListener("click", () => {
-            setQuestPhotos(today, q.id, [], kid.id);
-            showToast("인증 사진을 삭제했어요!");
-            render();
-          });
-          l.append(pDel);
-        }
+        row.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 0;border-bottom:1px dashed #E5E7EB;";
+
+        const topRow = document.createElement("div");
+        topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;";
         const txt = document.createElement("span");
+        txt.style.cssText = "flex:1;min-width:0;font-size:13.5px;font-weight:800;color:#1F2937;line-height:1.35;word-break:keep-all;";
         txt.textContent = kid.name + " · " + q.title + " (+" + q.stars + "⭐)";
-        l.appendChild(txt);
         const acts = document.createElement("div");
-        acts.className = "pill-row";
+        acts.style.cssText = "display:flex;gap:6px;flex-shrink:0;";
         const okBtn = document.createElement("button");
         okBtn.className = "btn btn-green";
+        okBtn.style.cssText = "padding:7px 12px;font-size:13px;white-space:nowrap;";
         okBtn.textContent = "승인";
         okBtn.addEventListener("click", () => {
           const _tk = kid.id;
@@ -5297,6 +5274,7 @@ function renderFamilyTab(root) {
         });
         const noBtn = document.createElement("button");
         noBtn.className = "btn btn-soft";
+        noBtn.style.cssText = "padding:7px 12px;font-size:13px;white-space:nowrap;";
         noBtn.textContent = "반려";
         noBtn.addEventListener("click", () => {
           setQuestStatus(today, q.id, "todo", kid.id);
@@ -5304,7 +5282,34 @@ function renderFamilyTab(root) {
           render();
         });
         acts.append(okBtn, noBtn);
-        row.append(l, acts);
+        topRow.append(txt, acts);
+        row.appendChild(topRow);
+
+        const phs = getQuestPhotos(today, q.id, kid.id);
+        if (phs.length) {
+          const photoRow = document.createElement("div");
+          photoRow.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;";
+          phs.forEach((ph, idx) => {
+            const im = document.createElement("img");
+            im.src = ph;
+            im.className = "q-thumb";
+            im.alt = "인증사진 " + (idx + 1);
+            im.addEventListener("click", () => openPhotoModal(ph));
+            photoRow.append(im);
+          });
+          const pDel = document.createElement("button");
+          pDel.type = "button";
+          pDel.className = "q-mini-btn";
+          pDel.style.cssText = "color:#DC2626;border-color:#FCA5A5;white-space:nowrap;";
+          pDel.textContent = "🗑️ 사진 삭제";
+          pDel.addEventListener("click", () => {
+            setQuestPhotos(today, q.id, [], kid.id);
+            showToast("인증 사진을 삭제했어요!");
+            render();
+          });
+          photoRow.append(pDel);
+          row.appendChild(photoRow);
+        }
         pCard.appendChild(row);
       });
     }
