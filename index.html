@@ -2450,9 +2450,12 @@ function renderQuestsTab(root) {
     const mt = readJson("fq_milkt_eunwoo", null);
     if (mt && Array.isArray(mt.items)) {
       const isMtToday = String(mt.date || "").startsWith(today);
-      const pendingItems = isMtToday ? mt.items.filter(it => it.status !== "학습완료") : [];
+      const isMtDone = it => it && (it.done === true || String(it.status || "").includes("학습완료"));
+      const mtSubj = it => (it && (it.subj || it.subject)) || "학습";
+      const pendingItems = isMtToday ? mt.items.filter(it => !isMtDone(it)) : [];
       let hasWrongNote = false;
-      const wnMatch = String(mt.wrongNote || "").match(/(\d+)\s*\/\s*(\d+)/);
+      const wnStr = mt.wrongNote || (mt.wrongTotal !== undefined ? (mt.wrongDone || 0) + " / " + mt.wrongTotal : "");
+      const wnMatch = String(wnStr).match(/(\d+)\s*\/\s*(\d+)/);
       if (wnMatch && Number(wnMatch[1]) < Number(wnMatch[2])) hasWrongNote = true;
       const missedDays = Array.isArray(mt.missedDays) ? mt.missedDays : [];
       if (pendingItems.length > 0 || hasWrongNote || missedDays.length > 0) {
@@ -2469,14 +2472,20 @@ function renderQuestsTab(root) {
         ah.style.fontWeight = "900";
         ah.style.fontSize = "13.5px";
         ah.style.marginBottom = "4px";
-        ah.textContent = "🚨 경고! 밀크T 오늘의 학습이 아직 남았어요! (" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + " 완료)";
+        if (pendingItems.length > 0) {
+          ah.textContent = "🚨 경고! 밀크T 오늘의 학습이 아직 남았어요! (" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + " 완료)";
+        } else if (hasWrongNote) {
+          ah.textContent = "✏️ 밀크T 오늘의 학습(" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + ") 완료! 오답노트가 남았어요!";
+        } else {
+          ah.textContent = "📅 밀크T 오늘의 학습(" + (mt.done || 0) + "/" + (mt.total || mt.items.length) + ") 완료! 밀린 학습 날짜를 확인해 주세요!";
+        }
         alertBox.appendChild(ah);
 
         if (pendingItems.length) {
           const ap = document.createElement("div");
           ap.style.fontSize = "12px";
           ap.style.fontWeight = "700";
-          ap.textContent = "남은 학습: " + pendingItems.map(x => "[" + x.subj + "] " + x.title).join(", ");
+          ap.textContent = "남은 학습: " + pendingItems.map(x => "[" + mtSubj(x) + "] " + x.title).join(", ");
           alertBox.appendChild(ap);
         }
         if (hasWrongNote) {
@@ -2484,7 +2493,7 @@ function renderQuestsTab(root) {
           aw.style.fontSize = "12px";
           aw.style.fontWeight = "800";
           aw.style.marginTop = "2px";
-          aw.textContent = "✏️ 밀크T 오답노트도 아직 남아있어요! (" + mt.wrongNote + ")";
+          aw.textContent = "✏️ 밀크T 오답노트도 아직 남아있어요! (" + wnStr + ")";
           alertBox.appendChild(aw);
         }
         if (missedDays.length) {
@@ -2504,7 +2513,7 @@ function renderQuestsTab(root) {
           const _onceWarn = () => { try { playSfx("warn"); } catch (_) {} };
           window.addEventListener("pointerdown", _onceWarn, { once: true });
           if (typeof Notification !== "undefined" && Notification.permission === "granted" && deviceRole === "eunwoo") {
-            try { new Notification("🔔 밀크T 오늘의 학습이 남았어요!", { body: pendingItems.map(x => x.subj + ": " + x.title).join(", ") || "오답노트를 확인해 주세요!" }); } catch (_) {}
+            try { new Notification("🔔 밀크T 확인 알림!", { body: pendingItems.map(x => mtSubj(x) + ": " + x.title).join(", ") || "오답노트 또는 밀린 학습을 확인해 주세요!" }); } catch (_) {}
           }
         }
       }
@@ -3674,9 +3683,10 @@ function renderDailyReportView(root, cid) {
       mth.textContent = "🥛 밀크T 오늘의 학습 (" + (mt.done || 0) + "/" + (mt.total || 0) + " 완료 · " + (mt.attendance || "") + ")";
       mtCard.appendChild(mth);
       mt.items.forEach(it => {
+        const isDone = it.done === true || String(it.status || "").includes("학습완료");
         const r = document.createElement("div");
         r.style.display = "flex"; r.style.justifyContent = "space-between"; r.style.fontSize = "12px"; r.style.padding = "4px 0";
-        r.innerHTML = "<span><b>[" + it.subj + "]</b> " + it.title + "</span><span style='font-weight:800;color:" + (it.status === "학습완료" ? "#15803D" : "#B91C1C") + ";'>" + (it.status === "학습완료" ? "✅ 완료" : "⬜ 학습전") + "</span>";
+        r.innerHTML = "<span><b>[" + (it.subj || it.subject || "학습") + "]</b> " + it.title + "</span><span style='font-weight:800;color:" + (isDone ? "#15803D" : "#B91C1C") + ";'>" + (isDone ? "✅ 완료" : "⬜ 학습전") + "</span>";
         mtCard.appendChild(r);
       });
       root.appendChild(mtCard);
@@ -4098,14 +4108,14 @@ function renderReportTab(root, fixedMode) {
         row.style.borderBottom = "1px dashed #DBEAFE";
         row.style.fontSize = "12px";
         const left = document.createElement("span");
-        left.innerHTML = "<b>[" + it.subj + "]</b> " + it.title + (it.cat ? " <span style='color:#64748B;font-size:11px;'>(" + it.cat + ")</span>" : "");
+        left.innerHTML = "<b>[" + (it.subj || it.subject || "학습") + "]</b> " + it.title + (it.cat ? " <span style='color:#64748B;font-size:11px;'>(" + it.cat + ")</span>" : "");
         const badge = document.createElement("span");
         badge.style.fontWeight = "800";
         badge.style.padding = "2px 8px";
         badge.style.borderRadius = "999px";
         badge.style.fontSize = "11px";
         badge.style.whiteSpace = "nowrap";
-        if (it.status === "학습완료") {
+        if (it.done === true || String(it.status || "").includes("학습완료")) {
           badge.style.background = "#DCFCE7";
           badge.style.color = "#15803D";
           badge.textContent = "✅ 완료" + (it.time ? " " + it.time : "");
