@@ -1852,6 +1852,43 @@ function saveLuckyPool(pool) {
   writeJson("fq_lucky_pool", pool);
 }
 
+function getLuckyLogs() {
+  return readJson("fq_lucky_logs", []);
+}
+
+function saveLuckyLogs(logs) {
+  writeJson("fq_lucky_logs", logs.slice(0, 60));
+}
+
+function cancelLuckyLog(logId) {
+  const logs = getLuckyLogs();
+  const item = logs.find(x => x.id === logId);
+  if (!item || item.canceled) return false;
+  item.canceled = true;
+  saveLuckyLogs(logs);
+
+  const prof = getProfile(item.kid);
+  prof.stars = (prof.stars || 0) + (Number(item.cost) || 20);
+  if (item.type === "stars") {
+    prof.stars = Math.max(0, prof.stars - (Number(item.amount) || 0));
+  }
+  saveProfile(item.kid, prof);
+
+  if (item.type === "money") {
+    const al = getAllowanceData(item.kid);
+    al.balance = Math.max(0, (al.balance || 0) - (Number(item.amount) || 0));
+    if (Array.isArray(al.logs)) {
+      const idx = al.logs.findIndex(l => l.id === item.allowanceLogId);
+      if (idx >= 0) al.logs.splice(idx, 1);
+    }
+    saveAllowanceData(item.kid, al);
+  } else if (item.claimId) {
+    const claims = getClaims().filter(c => c.id !== item.claimId);
+    writeJson("fq_claims_list", claims);
+  }
+  return true;
+}
+
 function pickLuckyWeighted(pool) {
   const total = pool.reduce((s, x) => s + Number(x.weight || 0), 0);
   if (total <= 0) return pool[0];
@@ -3987,14 +4024,18 @@ function renderShopTab(root) {
           setTimeout(() => burstConfetti((ev.clientX || window.innerWidth / 2) + 40, (ev.clientY || window.innerHeight / 2) - 30), 420);
         }
 
+        const nowLk = new Date();
+        const tStrLk = String(nowLk.getMonth() + 1).padStart(2, "0") + "/" + String(nowLk.getDate()).padStart(2, "0") + " " + String(nowLk.getHours()).padStart(2, "0") + ":" + String(nowLk.getMinutes()).padStart(2, "0");
+        let createdClaimId = null;
+        let createdAllowanceLogId = null;
+
         if (pick.type === "money") {
           const amt = Number(pick.amount || 0);
           const al = getAllowanceData(kidId);
           al.balance = (al.balance || 0) + amt;
           if (!Array.isArray(al.logs)) al.logs = [];
-          const now = new Date();
-          const tStr = String(now.getMonth() + 1).padStart(2, "0") + "/" + String(now.getDate()).padStart(2, "0") + " " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-          al.logs.unshift({ id: "al_" + Date.now(), time: tStr, label: "🎰 럭키뽑기 당첨", amount: amt });
+          createdAllowanceLogId = "al_" + Date.now();
+          al.logs.unshift({ id: createdAllowanceLogId, time: tStrLk, label: "🎰 럭키뽑기 당첨", amount: amt });
           al.logs = al.logs.slice(0, 50);
           saveAllowanceData(kidId, al);
           showToast("🎉 당첨! 용돈통장에 +" + amt + "원 즉시 입금!");
@@ -4005,9 +4046,10 @@ function renderShopTab(root) {
           addStarLog(kidId, "🎰 럭키뽑기 당첨: " + pick.name, amt);
           showToast("🎉 당첨! " + pick.emoji + " " + pick.name);
         } else {
+          createdClaimId = "cl_" + Date.now();
           const claims = getClaims();
           claims.unshift({
-            id: "cl_" + Date.now(),
+            id: createdClaimId,
             kid: kidId,
             kidName: kidMember.name,
             emoji: pick.emoji,
@@ -4019,6 +4061,22 @@ function renderShopTab(root) {
           writeJson("fq_claims_list", claims);
           showToast("🎉 당첨! " + pick.emoji + " " + pick.name + " (보상함에 등록!)");
         }
+        const lkLogs = getLuckyLogs();
+        lkLogs.unshift({
+          id: "lkl_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          kid: kidId,
+          kidName: kidMember.name,
+          time: tStrLk,
+          emoji: pick.emoji,
+          name: pick.name,
+          type: pick.type || "item",
+          amount: Number(pick.amount || 0),
+          cost: 20,
+          claimId: createdClaimId,
+          allowanceLogId: createdAllowanceLogId,
+          canceled: false
+        });
+        saveLuckyLogs(lkLogs);
         window._lastLuckyResult = { kid: kidId, emoji: pick.emoji, name: pick.name };
         spinning = false;
         setTimeout(() => render(), 1300);
@@ -5701,6 +5759,74 @@ function renderFamilyTab(root) {
     flLink.textContent = "🔗 Google Family Link 열어서 시간 풀어주기";
     flBox.appendChild(flLink);
     pCard.appendChild(flBox);
+
+    // Lucky Draw History & Cancel (Parent Audit)
+    const lkLogTitle = document.createElement("h3");
+    lkLogTitle.className = "section-title";
+    lkLogTitle.style.cssText = "font-size:16px;margin:16px 0 6px;";
+    lkLogTitle.textContent = "🎰 럭키뽑기 내역 · 취소";
+    pCard.appendChild(lkLogTitle);
+
+    const lkLogsList = getLuckyLogs();
+    const linkedClaimIds = new Set(lkLogsList.map(x => x.claimId).filter(Boolean));
+    const legacyLkClaims = getClaims().filter(c => String(c.name || "").startsWith("[럭키뽑기]") && !linkedClaimIds.has(c.id));
+
+    if (!lkLogsList.length && !legacyLkClaims.length) {
+      const emLk = document.createElement("div");
+      emLk.className = "muted";
+      emLk.style.marginBottom = "10px";
+      emLk.textContent = "아직 럭키뽑기 내역이 없어요.";
+      pCard.appendChild(emLk);
+    } else {
+      lkLogsList.slice(0, 15).forEach(lg => {
+        const r = document.createElement("div");
+        r.className = "bday-row";
+        r.style.cssText = "gap:8px;align-items:center;" + (lg.canceled ? "opacity:0.55;" : "");
+        const txt = document.createElement("span");
+        txt.style.cssText = "flex:1;min-width:0;font-size:13px;line-height:1.35;";
+        txt.textContent = `[${lg.kidName}] ${lg.time} · ${lg.emoji} ${lg.name}` + (lg.canceled ? " (취소됨)" : "");
+        r.appendChild(txt);
+        if (!lg.canceled) {
+          const cBtn = document.createElement("button");
+          cBtn.type = "button";
+          cBtn.className = "q-mini-btn";
+          cBtn.style.cssText = "color:#DC2626;border-color:#FCA5A5;flex-shrink:0;white-space:nowrap;";
+          cBtn.textContent = "취소 (20⭐ 환불)";
+          cBtn.addEventListener("click", () => {
+            if (cancelLuckyLog(lg.id)) {
+              showToast(`${lg.kidName} 럭키뽑기 취소 및 20⭐ 환불 완료!`);
+              render();
+            }
+          });
+          r.appendChild(cBtn);
+        }
+        pCard.appendChild(r);
+      });
+      legacyLkClaims.forEach(c => {
+        const r = document.createElement("div");
+        r.className = "bday-row";
+        r.style.cssText = "gap:8px;align-items:center;";
+        const txt = document.createElement("span");
+        txt.style.cssText = "flex:1;min-width:0;font-size:13px;line-height:1.35;";
+        txt.textContent = `[${c.kidName}] ${c.date} · ${c.emoji} ${c.name}`;
+        const cBtn = document.createElement("button");
+        cBtn.type = "button";
+        cBtn.className = "q-mini-btn";
+        cBtn.style.cssText = "color:#DC2626;border-color:#FCA5A5;flex-shrink:0;white-space:nowrap;";
+        cBtn.textContent = "취소 (20⭐ 환불)";
+        cBtn.addEventListener("click", () => {
+          const allClaims = getClaims().filter(x => x.id !== c.id);
+          writeJson("fq_claims_list", allClaims);
+          const prof = getProfile(c.kid);
+          prof.stars = (prof.stars || 0) + (Number(c.cost) || 20);
+          saveProfile(c.kid, prof);
+          showToast(`${c.kidName} 럭키뽑기 취소 및 ${Number(c.cost) || 20}⭐ 환불 완료!`);
+          render();
+        });
+        r.append(txt, cBtn);
+        pCard.appendChild(r);
+      });
+    }
 
     // Lucky Draw 50-item Picker (Parent Settings)
     const lkAdminBox = document.createElement("div");
