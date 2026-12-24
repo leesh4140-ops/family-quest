@@ -3192,15 +3192,49 @@ function renderQuestsTab(root) {
     grid.style.gap = "7px";
 
     const filteredMenu = menuItems.filter(m => window._praiseCat === "전체" || m.cat === window._praiseCat);
+    const todayStarLogs = readJson("fq_star_logs_" + kidId, []).filter(l => (l.time || "").startsWith(today));
     filteredMenu.forEach(item => {
+      const todayReq = reqs.find(r => r.kid === kidId && r.date === today && (r.menuId === item.id || r.title === item.title) && (r.status === "pending" || r.status === "approved"));
+      const loggedToday = todayStarLogs.some(l => l.reason === ("🌟 칭찬메뉴: " + item.title));
+      const praiseState = todayReq ? todayReq.status : (loggedToday ? "approved" : "todo");
+
       const tile = document.createElement("button");
       tile.type = "button";
-      tile.style.cssText = "text-align:left;padding:9px 10px;border-radius:12px;border:1.5px solid #FED7AA;background:#FFFFFF;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:0 2px 4px rgba(0,0,0,0.03);";
-      tile.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;width:100%;'><span style='font-size:18px;'>" + (item.emoji || "🌟") + "</span><span style='font-size:11.5px;font-weight:900;color:#EA580C;background:#FFEDD5;padding:2px 6px;border-radius:999px;'>+" + item.stars + "⭐</span></div>" +
+      const isDoneOrPend = praiseState !== "todo";
+      tile.style.cssText = "text-align:left;padding:9px 10px;border-radius:12px;border:1.5px solid " +
+        (praiseState === "approved" ? "#86EFAC" : praiseState === "pending" ? "#FCD34D" : "#FED7AA") +
+        ";background:" + (praiseState === "approved" ? "#F0FDF4" : praiseState === "pending" ? "#FFFBEB" : "#FFFFFF") +
+        ";cursor:" + (isDoneOrPend ? "default" : "pointer") + ";opacity:" + (isDoneOrPend ? "0.78" : "1") +
+        ";display:flex;flex-direction:column;gap:3px;box-shadow:0 2px 4px rgba(0,0,0,0.03);";
+      const badgeHtml = praiseState === "approved"
+        ? "<span style='font-size:11px;font-weight:900;color:#15803D;background:#DCFCE7;padding:2px 6px;border-radius:999px;'>✅ 오늘 완료</span>"
+        : praiseState === "pending"
+        ? "<span style='font-size:11px;font-weight:900;color:#B45309;background:#FEF3C7;padding:2px 6px;border-radius:999px;'>⏳ 신청됨</span>"
+        : "<span style='font-size:11.5px;font-weight:900;color:#EA580C;background:#FFEDD5;padding:2px 6px;border-radius:999px;'>+" + item.stars + "⭐</span>";
+      tile.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;width:100%;'><span style='font-size:18px;'>" + (item.emoji || "🌟") + "</span>" + badgeHtml + "</div>" +
         "<div style='font-size:12.5px;font-weight:800;color:#1F2937;line-height:1.3;'>" + item.title + "</div>";
       tile.addEventListener("click", (ev) => {
         const curReqs = readJson("fq_praise_reqs", []);
+        const curLogs = readJson("fq_star_logs_" + kidId, []).filter(l => (l.time || "").startsWith(today));
+        const dupReq = curReqs.find(r => r.kid === kidId && r.date === today && (r.menuId === item.id || r.title === item.title) && (r.status === "pending" || r.status === "approved"));
+        const dupLog = curLogs.some(l => l.reason === ("🌟 칭찬메뉴: " + item.title));
+        if (dupReq || dupLog) {
+          showToast(dupReq && dupReq.status === "pending" ? "⏳ 오늘 이미 신청한 칭찬이에요!" : "✅ 오늘 이미 완료한 칭찬이에요!");
+          return;
+        }
         if (!isKidLockedMode() && parentUnlocked) {
+          curReqs.unshift({
+            id: "pr_" + Date.now(),
+            menuId: item.id,
+            kid: kidId,
+            kidName: kidMember.name,
+            emoji: item.emoji || "🌟",
+            title: item.title,
+            stars: Number(item.stars || 10),
+            date: today,
+            status: "approved"
+          });
+          writeJson("fq_praise_reqs", curReqs.slice(0, 30));
           const p = getProfile(kidId);
           p.stars += Number(item.stars || 10);
           saveProfile(kidId, p);
@@ -3212,6 +3246,7 @@ function renderQuestsTab(root) {
         } else {
           curReqs.unshift({
             id: "pr_" + Date.now(),
+            menuId: item.id,
             kid: kidId,
             kidName: kidMember.name,
             emoji: item.emoji || "🌟",
