@@ -6125,7 +6125,9 @@ function isSchedDone(dateStr, scId) {
 function toggleSchedDone(dateStr, scItem, ev) {
   const cur = isSchedDone(dateStr, scItem.id);
   cloudSet("fq_sc_done_" + dateStr + "_" + scItem.id, cur ? "0" : "1");
-  if (!cur && (scItem.who === "woori" || scItem.who === "eunwoo")) {
+  const scText = ((scItem.title || "") + " " + (scItem.place || "")).toLowerCase();
+  const isNoStarSched = /학교|등교|하교|양일초|방과후|돌봄|학원|피아노|태권도|수영|미술|폰 사용/.test(scText) || String(scItem.id || "").startsWith("fl_");
+  if (!cur && !isNoStarSched && (scItem.who === "woori" || scItem.who === "eunwoo")) {
     const prof = getProfile(scItem.who);
     prof.stars += 5;
     prof.xp += 5;
@@ -6135,7 +6137,7 @@ function toggleSchedDone(dateStr, scItem, ev) {
     burstConfetti(ev.clientX, ev.clientY);
     showToast("📅 시간표 미션 완료! +5⭐ 받았어요!");
   } else {
-    showToast(cur ? "체크를 풀었어요." : "일정 완료 체크!");
+    showToast(cur ? "체크를 풀었어요." : (isNoStarSched ? "일정 완료 체크! (학교·학원은 별점 제외)" : "일정 완료 체크!"));
   }
   render();
 }
