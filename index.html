@@ -7287,12 +7287,11 @@ function render() {
   renderHero();
 
   if (isKidLockedMode() && (activeTab === "report" || activeTab === "daily_report")) activeTab = "quests";
-  if (!isKidLockedMode() && activeTab === "shop") activeTab = "quests";
   document.querySelectorAll(".tab-btn").forEach(btn => {
     if (btn.dataset.tab === "report" || btn.dataset.tab === "daily_report") {
       btn.style.display = isKidLockedMode() ? "none" : "flex";
     } else if (btn.dataset.tab === "shop") {
-      btn.style.display = isKidLockedMode() ? "flex" : "none";
+      btn.style.display = "flex";
     } else if (btn.dataset.tab === "game") {
       btn.style.display = "flex";
     }
