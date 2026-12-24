@@ -3039,6 +3039,9 @@ function renderQuestsTab(root) {
     kBox.append(kTitle, moodRow, wInp, wBtn);
     root.appendChild(kBox);
   }
+  if (!isKidLockedMode()) {
+    renderAllowanceCard(root, kidId);
+  }
 }
 
 function renderHiClassTab(root) {
@@ -3160,6 +3163,155 @@ function renderHiClassTab(root) {
   root.appendChild(addCard);
 }
 
+function renderAllowanceCard(root, kidId) {
+  const kidMember = MEMBERS.find(x => x.id === kidId) || { name: kidId };
+  const prof = getProfile(kidId);
+  const bank = getAllowanceData(kidId);
+  const bCard = document.createElement("div");
+  bCard.className = "card";
+  bCard.style.marginTop = "12px";
+  bCard.style.marginBottom = "12px";
+  bCard.style.background = "linear-gradient(135deg, #F0FDF4, #ECFDF5)";
+  bCard.style.border = "2px solid #6EE7B7";
+
+  const bTop = document.createElement("div");
+  bTop.style.display = "flex";
+  bTop.style.justifyContent = "space-between";
+  bTop.style.alignItems = "center";
+  bTop.style.marginBottom = "8px";
+  bTop.innerHTML = "<div><div style='font-weight:900;font-size:16px;color:#065F46;'>💸 " + kidMember.name + " 용돈·별점 통장</div><div style='font-size:11.5px;color:#047857;'>환율: 10⭐ = 100원 (부모 확인 후 적립)</div></div>" +
+    "<div style='text-align:right;'><div style='font-size:20px;font-weight:900;color:#065F46;'>" + Number(bank.balance || 0).toLocaleString() + "원</div><div style='font-size:11px;color:#059669;'>보유 ⭐ " + prof.stars + "개</div></div>";
+  bCard.appendChild(bTop);
+
+  const exRow = document.createElement("div");
+  exRow.style.display = "flex";
+  exRow.style.gap = "6px";
+  exRow.style.flexWrap = "wrap";
+  exRow.style.marginBottom = "8px";
+  [
+    { stars: 10, won: 100 },
+    { stars: 50, won: 500 },
+    { stars: 100, won: 1000 }
+  ].forEach(opt => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn " + (prof.stars >= opt.stars ? "btn-primary" : "btn-soft");
+    btn.style.fontSize = "12px";
+    btn.style.padding = "6px 10px";
+    btn.disabled = prof.stars < opt.stars;
+    btn.textContent = opt.stars + "⭐ → " + opt.won.toLocaleString() + "원 환전";
+    btn.addEventListener("click", () => {
+      if (prof.stars < opt.stars) return;
+      prof.stars -= opt.stars;
+      saveProfile(kidId, prof);
+      addStarLog(kidId, "💸 용돈 환전 신청 (" + opt.won + "원)", -opt.stars);
+      const cur = getAllowanceData(kidId);
+      cur.logs = cur.logs || [];
+      cur.logs.unshift({
+        id: "al_" + Date.now(),
+        date: todayStr(),
+        type: "exchange",
+        stars: opt.stars,
+        won: opt.won,
+        memo: opt.stars + "⭐ → " + opt.won.toLocaleString() + "원 환전",
+        status: (!isKidLockedMode() && parentUnlocked) ? "approved" : "pending"
+      });
+      if (!isKidLockedMode() && parentUnlocked) cur.balance = Number(cur.balance || 0) + opt.won;
+      saveAllowanceData(kidId, cur);
+      playSfx("ok");
+      showToast((!isKidLockedMode() && parentUnlocked) ? (opt.won + "원 바로 적립했어요!") : ("엄마·아빠에게 " + opt.won + "원 환전 신청했어요!"));
+      render();
+    });
+    exRow.appendChild(btn);
+  });
+  bCard.appendChild(exRow);
+
+  if (!isKidLockedMode()) {
+    const pCtrl = document.createElement("div");
+    pCtrl.style.display = "flex";
+    pCtrl.style.gap = "6px";
+    pCtrl.style.marginBottom = "8px";
+    const amtInp = document.createElement("input");
+    amtInp.type = "number"; amtInp.className = "input"; amtInp.placeholder = "금액(원)"; amtInp.style.width = "100px";
+    const memoInp = document.createElement("input");
+    memoInp.className = "input"; memoInp.placeholder = "내용 (예: 문구점 사용, 심부름 보너스)"; memoInp.style.flex = "1";
+    const addWonBtn = document.createElement("button");
+    addWonBtn.type = "button"; addWonBtn.className = "btn btn-green"; addWonBtn.style.fontSize = "11.5px"; addWonBtn.textContent = "+입금";
+    addWonBtn.addEventListener("click", () => {
+      const w = Math.abs(Number(amtInp.value || 0));
+      if (!w) return;
+      const cur = getAllowanceData(kidId);
+      cur.balance = Number(cur.balance || 0) + w;
+      cur.logs = cur.logs || [];
+      cur.logs.unshift({ id: "al_" + Date.now(), date: todayStr(), type: "bonus", won: w, memo: memoInp.value.trim() || "부모님 용돈 입금", status: "approved" });
+      saveAllowanceData(kidId, cur);
+      showToast("+" + w.toLocaleString() + "원 입금 완료!");
+      render();
+    });
+    const subWonBtn = document.createElement("button");
+    subWonBtn.type = "button"; subWonBtn.className = "btn btn-soft"; subWonBtn.style.fontSize = "11.5px"; subWonBtn.textContent = "-사용";
+    subWonBtn.addEventListener("click", () => {
+      const w = Math.abs(Number(amtInp.value || 0));
+      if (!w) return;
+      const cur = getAllowanceData(kidId);
+      cur.balance = Math.max(0, Number(cur.balance || 0) - w);
+      cur.logs = cur.logs || [];
+      cur.logs.unshift({ id: "al_" + Date.now(), date: todayStr(), type: "spend", won: -w, memo: memoInp.value.trim() || "용돈 사용", status: "approved" });
+      saveAllowanceData(kidId, cur);
+      showToast("-" + w.toLocaleString() + "원 출금 완료!");
+      render();
+    });
+    pCtrl.append(amtInp, memoInp, addWonBtn, subWonBtn);
+    bCard.appendChild(pCtrl);
+  }
+
+  const recentLogs = (bank.logs || []).slice(0, 6);
+  if (recentLogs.length) {
+    const lWrap = document.createElement("div");
+    lWrap.style.borderTop = "1px dashed #A7F3D0";
+    lWrap.style.paddingTop = "6px";
+    recentLogs.forEach(lg => {
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.justifyContent = "space-between";
+      row.style.alignItems = "center";
+      row.style.fontSize = "12px";
+      row.style.padding = "3px 0";
+      const left = document.createElement("span");
+      left.textContent = lg.date.slice(5) + " · " + lg.memo + (lg.status === "pending" ? " (⏳대기)" : "");
+      row.appendChild(left);
+      const right = document.createElement("div");
+      right.style.display = "flex";
+      right.style.alignItems = "center";
+      right.style.gap = "4px";
+      const valSpan = document.createElement("strong");
+      valSpan.style.color = lg.won >= 0 ? "#059669" : "#DC2626";
+      valSpan.textContent = (lg.won >= 0 ? "+" : "") + Number(lg.won).toLocaleString() + "원";
+      right.appendChild(valSpan);
+      if (lg.status === "pending" && !isKidLockedMode()) {
+        const apBtn = document.createElement("button");
+        apBtn.type = "button"; apBtn.className = "q-mini-btn"; apBtn.textContent = "승인";
+        apBtn.addEventListener("click", () => {
+          const cur = getAllowanceData(kidId);
+          const target = (cur.logs || []).find(x => x.id === lg.id);
+          if (target && target.status === "pending") {
+            target.status = "approved";
+            cur.balance = Number(cur.balance || 0) + Number(target.won || 0);
+            saveAllowanceData(kidId, cur);
+            showToast("환전 승인 완료!");
+            render();
+          }
+        });
+        right.appendChild(apBtn);
+      }
+      row.appendChild(right);
+      lWrap.appendChild(row);
+    });
+    bCard.appendChild(lWrap);
+  }
+  root.appendChild(bCard);
+}
+
 function renderShopTab(root) {
   const kidId = (activeMember === "woori" || activeMember === "eunwoo") ? activeMember : "woori";
   const kidMember = MEMBERS.find(x => x.id === kidId);
@@ -3175,153 +3327,7 @@ function renderShopTab(root) {
   bal.textContent = "보유 ⭐ " + prof.stars;
   head.append(h2, bal);
   root.appendChild(head);
-
-  // ---- 💸 Allowance & Star Bankbook Card ----
-  {
-    const bank = getAllowanceData(kidId);
-    const bCard = document.createElement("div");
-    bCard.className = "card";
-    bCard.style.marginBottom = "12px";
-    bCard.style.background = "linear-gradient(135deg, #F0FDF4, #ECFDF5)";
-    bCard.style.border = "2px solid #6EE7B7";
-
-    const bTop = document.createElement("div");
-    bTop.style.display = "flex";
-    bTop.style.justifyContent = "space-between";
-    bTop.style.alignItems = "center";
-    bTop.style.marginBottom = "8px";
-    bTop.innerHTML = "<div><div style='font-weight:900;font-size:16px;color:#065F46;'>💸 " + kidMember.name + " 용돈·별점 통장</div><div style='font-size:11.5px;color:#047857;'>환율: 10⭐ = 100원 (부모 확인 후 적립)</div></div>" +
-      "<div style='text-align:right;'><div style='font-size:20px;font-weight:900;color:#065F46;'>" + Number(bank.balance || 0).toLocaleString() + "원</div><div style='font-size:11px;color:#059669;'>보유 ⭐ " + prof.stars + "개</div></div>";
-    bCard.appendChild(bTop);
-
-    const exRow = document.createElement("div");
-    exRow.style.display = "flex";
-    exRow.style.gap = "6px";
-    exRow.style.flexWrap = "wrap";
-    exRow.style.marginBottom = "8px";
-    [
-      { stars: 10, won: 100 },
-      { stars: 50, won: 500 },
-      { stars: 100, won: 1000 }
-    ].forEach(opt => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn " + (prof.stars >= opt.stars ? "btn-primary" : "btn-soft");
-      btn.style.fontSize = "12px";
-      btn.style.padding = "6px 10px";
-      btn.disabled = prof.stars < opt.stars;
-      btn.textContent = opt.stars + "⭐ → " + opt.won.toLocaleString() + "원 환전";
-      btn.addEventListener("click", () => {
-        if (prof.stars < opt.stars) return;
-        prof.stars -= opt.stars;
-        saveProfile(kidId, prof);
-        addStarLog(kidId, "💸 용돈 환전 신청 (" + opt.won + "원)", -opt.stars);
-        const cur = getAllowanceData(kidId);
-        cur.logs = cur.logs || [];
-        cur.logs.unshift({
-          id: "al_" + Date.now(),
-          date: todayStr(),
-          type: "exchange",
-          stars: opt.stars,
-          won: opt.won,
-          memo: opt.stars + "⭐ → " + opt.won.toLocaleString() + "원 환전",
-          status: (!isKidLockedMode() && parentUnlocked) ? "approved" : "pending"
-        });
-        if (!isKidLockedMode() && parentUnlocked) cur.balance = Number(cur.balance || 0) + opt.won;
-        saveAllowanceData(kidId, cur);
-        playSfx("ok");
-        showToast((!isKidLockedMode() && parentUnlocked) ? (opt.won + "원 바로 적립했어요!") : ("엄마·아빠에게 " + opt.won + "원 환전 신청했어요!"));
-        render();
-      });
-      exRow.appendChild(btn);
-    });
-    bCard.appendChild(exRow);
-
-    if (!isKidLockedMode()) {
-      const pCtrl = document.createElement("div");
-      pCtrl.style.display = "flex";
-      pCtrl.style.gap = "6px";
-      pCtrl.style.marginBottom = "8px";
-      const amtInp = document.createElement("input");
-      amtInp.type = "number"; amtInp.className = "input"; amtInp.placeholder = "금액(원)"; amtInp.style.width = "100px";
-      const memoInp = document.createElement("input");
-      memoInp.className = "input"; memoInp.placeholder = "내용 (예: 문구점 사용, 심부름 보너스)"; memoInp.style.flex = "1";
-      const addWonBtn = document.createElement("button");
-      addWonBtn.type = "button"; addWonBtn.className = "btn btn-green"; addWonBtn.style.fontSize = "11.5px"; addWonBtn.textContent = "+입금";
-      addWonBtn.addEventListener("click", () => {
-        const w = Math.abs(Number(amtInp.value || 0));
-        if (!w) return;
-        const cur = getAllowanceData(kidId);
-        cur.balance = Number(cur.balance || 0) + w;
-        cur.logs = cur.logs || [];
-        cur.logs.unshift({ id: "al_" + Date.now(), date: todayStr(), type: "bonus", won: w, memo: memoInp.value.trim() || "부모님 용돈 입금", status: "approved" });
-        saveAllowanceData(kidId, cur);
-        showToast("+" + w.toLocaleString() + "원 입금 완료!");
-        render();
-      });
-      const subWonBtn = document.createElement("button");
-      subWonBtn.type = "button"; subWonBtn.className = "btn btn-soft"; subWonBtn.style.fontSize = "11.5px"; subWonBtn.textContent = "-사용";
-      subWonBtn.addEventListener("click", () => {
-        const w = Math.abs(Number(amtInp.value || 0));
-        if (!w) return;
-        const cur = getAllowanceData(kidId);
-        cur.balance = Math.max(0, Number(cur.balance || 0) - w);
-        cur.logs = cur.logs || [];
-        cur.logs.unshift({ id: "al_" + Date.now(), date: todayStr(), type: "spend", won: -w, memo: memoInp.value.trim() || "용돈 사용", status: "approved" });
-        saveAllowanceData(kidId, cur);
-        showToast("-" + w.toLocaleString() + "원 출금 완료!");
-        render();
-      });
-      pCtrl.append(amtInp, memoInp, addWonBtn, subWonBtn);
-      bCard.appendChild(pCtrl);
-    }
-
-    const recentLogs = (bank.logs || []).slice(0, 6);
-    if (recentLogs.length) {
-      const lWrap = document.createElement("div");
-      lWrap.style.borderTop = "1px dashed #A7F3D0";
-      lWrap.style.paddingTop = "6px";
-      recentLogs.forEach(lg => {
-        const row = document.createElement("div");
-        row.style.display = "flex";
-        row.style.justifyContent = "space-between";
-        row.style.alignItems = "center";
-        row.style.fontSize = "12px";
-        row.style.padding = "3px 0";
-        const left = document.createElement("span");
-        left.textContent = lg.date.slice(5) + " · " + lg.memo + (lg.status === "pending" ? " (⏳대기)" : "");
-        row.appendChild(left);
-        const right = document.createElement("div");
-        right.style.display = "flex";
-        right.style.alignItems = "center";
-        right.style.gap = "4px";
-        const valSpan = document.createElement("strong");
-        valSpan.style.color = lg.won >= 0 ? "#059669" : "#DC2626";
-        valSpan.textContent = (lg.won >= 0 ? "+" : "") + Number(lg.won).toLocaleString() + "원";
-        right.appendChild(valSpan);
-        if (lg.status === "pending" && !isKidLockedMode()) {
-          const apBtn = document.createElement("button");
-          apBtn.type = "button"; apBtn.className = "q-mini-btn"; apBtn.textContent = "승인";
-          apBtn.addEventListener("click", () => {
-            const cur = getAllowanceData(kidId);
-            const target = (cur.logs || []).find(x => x.id === lg.id);
-            if (target && target.status === "pending") {
-              target.status = "approved";
-              cur.balance = Number(cur.balance || 0) + Number(target.won || 0);
-              saveAllowanceData(kidId, cur);
-              showToast("환전 승인 완료!");
-              render();
-            }
-          });
-          right.appendChild(apBtn);
-        }
-        row.appendChild(right);
-        lWrap.appendChild(row);
-      });
-      bCard.appendChild(lWrap);
-    }
-    root.appendChild(bCard);
-  }
+  renderAllowanceCard(root, kidId);
 
   // ---- Weekly 15-Quest Requirement Gate ----
   const WEEKLY_GOAL = 15;
@@ -4044,62 +4050,57 @@ function renderReportTab(root, fixedMode) {
   const fmtMD = (d) => (d.getMonth() + 1) + "." + d.getDate();
   const fmtISO = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
-  // 🏆 Weekly MVP Battle Card (Woori vs Eunwoo)
+  // 🌟 Individual Weekly Goal Bonus Card (No sibling competition)
   {
-    const scoreKid = (k) => {
-      const qs = getQuests().filter(q => q.kid === k || q.who === k || q.who === "both");
-      let done = 0;
-      for (let i = 0; i < 7; i++) {
-        const dStr = fmtISO(new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + i));
-        qs.forEach(q => {
-          const st = getQuestStatus(dStr, q.id);
-          if (st === "approved" || st === "pending") done++;
-        });
-      }
-      return done;
-    };
-    const wCnt = scoreKid("woori");
-    const eCnt = scoreKid("eunwoo");
-    const mvpId = wCnt > eCnt ? "woori" : (eCnt > wCnt ? "eunwoo" : "tie");
-    const mvpText = mvpId === "tie"
-      ? ("🤝 현재 공동 1등! (" + wCnt + "회 동점)")
-      : (mvpId === "woori" ? "👑 이번 주 MVP 선두: 🌟 이우리 (" + wCnt + "회 vs 은우 " + eCnt + "회)" : "👑 이번 주 MVP 선두: 🦕 이은우 (" + eCnt + "회 vs 우리 " + wCnt + "회)");
+    const qs = getQuests().filter(q => q.kid === cid || q.who === cid || q.who === "both");
+    let done = 0;
+    for (let i = 0; i < 7; i++) {
+      const dStr = fmtISO(new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + i));
+      qs.forEach(q => {
+        const st = getQuestStatus(dStr, q.id);
+        if (st === "approved" || st === "pending") done++;
+      });
+    }
+    const GOAL = 15;
+    const achieved = done >= GOAL;
+    const goalKey = "fq_wkgoal_paid_" + cid + "_" + fmtISO(monD);
+    const goalPaid = cloudGet(goalKey) === "1";
 
-    const mvpBox = document.createElement("div");
-    mvpBox.className = "card";
-    mvpBox.style.marginBottom = "10px";
-    mvpBox.style.background = "linear-gradient(135deg, #FEF9C3, #FFEDD5)";
-    mvpBox.style.border = "2px solid #F59E0B";
-    mvpBox.style.display = "flex";
-    mvpBox.style.justifyContent = "space-between";
-    mvpBox.style.alignItems = "center";
-    mvpBox.style.gap = "8px";
-    mvpBox.style.flexWrap = "wrap";
-    mvpBox.innerHTML = "<div><div style='font-weight:900;font-size:14px;color:#92400E;'>🏆 주간 퀘스트 MVP 대결</div><div style='font-size:12.5px;font-weight:800;color:#78350F;margin-top:2px;'>" + mvpText + "</div></div>";
+    const goalBox = document.createElement("div");
+    goalBox.className = "card";
+    goalBox.style.marginBottom = "10px";
+    goalBox.style.background = achieved ? "linear-gradient(135deg, #FEF9C3, #ECFDF5)" : "#FFFBEB";
+    goalBox.style.border = "2px solid " + (achieved ? "#10B981" : "#F59E0B");
+    goalBox.style.display = "flex";
+    goalBox.style.justifyContent = "space-between";
+    goalBox.style.alignItems = "center";
+    goalBox.style.gap = "8px";
+    goalBox.style.flexWrap = "wrap";
+    const kidTitle = isWoori ? "🌟 이우리" : "🦕 이은우";
+    goalBox.innerHTML = "<div><div style='font-weight:900;font-size:14px;color:#1F2937;'>🏅 " + kidTitle + " 이번 주 목표 달성 보너스</div><div style='font-size:12.5px;font-weight:700;color:#4B5563;margin-top:2px;'>이번 주 퀘스트 " + done + " / " + GOAL + "회 완료 " + (achieved ? "🎉 목표 달성!" : "(목표까지 " + (GOAL - done) + "회)") + "</div></div>";
 
-    const weekKey = "fq_mvp_paid_" + fmtISO(monD);
-    if (mvpId !== "tie" && cloudGet(weekKey) !== "1") {
-      const mvpBtn = document.createElement("button");
-      mvpBtn.type = "button"; mvpBtn.className = "btn btn-primary"; mvpBtn.style.fontSize = "11.5px"; mvpBtn.style.padding = "6px 10px";
-      mvpBtn.textContent = "👑 MVP +30⭐ 지급";
-      mvpBtn.addEventListener("click", () => {
-        const p = getProfile(mvpId);
+    if (achieved && !goalPaid) {
+      const gBtn = document.createElement("button");
+      gBtn.type = "button"; gBtn.className = "btn btn-primary"; gBtn.style.fontSize = "11.5px"; gBtn.style.padding = "6px 10px";
+      gBtn.textContent = "🎁 주간 목표 +30⭐ 지급";
+      gBtn.addEventListener("click", () => {
+        const p = getProfile(cid);
         p.stars += 30;
-        saveProfile(mvpId, p);
-        addStarLog(mvpId, "🏆 주간 MVP 보너스", 30);
-        cloudSet(weekKey, "1");
+        saveProfile(cid, p);
+        addStarLog(cid, "🏅 주간 목표 15회 달성 보너스", 30);
+        cloudSet(goalKey, "1");
         playSfx("win");
-        showToast("🎉 주간 MVP +30⭐ 지급 완료!");
+        showToast("🎉 주간 목표 달성 보너스 +30⭐ 지급 완료!");
         render();
       });
-      mvpBox.appendChild(mvpBtn);
-    } else if (cloudGet(weekKey) === "1") {
+      goalBox.appendChild(gBtn);
+    } else if (goalPaid) {
       const paidBadge = document.createElement("span");
       paidBadge.style.fontSize = "11.5px"; paidBadge.style.fontWeight = "800"; paidBadge.style.color = "#059669";
-      paidBadge.textContent = "✅ 이번 주 MVP 보너스 지급됨";
-      mvpBox.appendChild(paidBadge);
+      paidBadge.textContent = "✅ 이번 주 보너스 지급됨";
+      goalBox.appendChild(paidBadge);
     }
-    root.appendChild(mvpBox);
+    root.appendChild(goalBox);
   }
 
   const wkBar = document.createElement("div");
