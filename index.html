@@ -4534,7 +4534,7 @@ function getDailySummary(cid, ds) {
     else todoQs.push(q);
   });
 
-  const allPraises = getPraiseReqs();
+  const allPraises = readJson("fq_praise_reqs", []);
   const dayPraises = allPraises.filter(p => p.kid === cid && p.date === ds && p.status === "approved");
   const pendingPraises = allPraises.filter(p => p.kid === cid && p.date === ds && p.status === "pending");
 
