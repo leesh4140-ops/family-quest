@@ -1868,9 +1868,13 @@ function cancelLuckyLog(logId) {
   saveLuckyLogs(logs);
 
   const prof = getProfile(item.kid);
-  prof.stars = (prof.stars || 0) + (Number(item.cost) || 20);
+  const refundCost = Number(item.cost) || 20;
+  prof.stars = (prof.stars || 0) + refundCost;
+  addStarLog(item.kid, "↩️ 럭키뽑기 취소 환불", refundCost);
   if (item.type === "stars") {
-    prof.stars = Math.max(0, prof.stars - (Number(item.amount) || 0));
+    const bonusAmt = Number(item.amount) || 0;
+    prof.stars = Math.max(0, prof.stars - bonusAmt);
+    if (bonusAmt > 0) addStarLog(item.kid, "↩️ 럭키뽑기 취소(보너스 별 회수)", -bonusAmt);
   }
   saveProfile(item.kid, prof);
 
@@ -2296,6 +2300,8 @@ function getUpcomingEvents() {
 function calcNextBday() {
   return getUpcomingEvents()[0];
 }
+
+const alarmNotified = window.alarmNotified || (window.alarmNotified = {});
 
 function checkSpecialEventAlarms() {
   if (!alarmEnabled) return;
@@ -3887,16 +3893,19 @@ function renderAllowanceCard(root, kidId) {
       row.style.alignItems = "center";
       row.style.fontSize = "12px";
       row.style.padding = "3px 0";
+      const dStr = lg.date ? String(lg.date).slice(5) : (lg.time || "");
+      const mStr = lg.memo || lg.label || "용돈 내역";
+      const wVal = Number(lg.won !== undefined ? lg.won : (lg.amount || 0));
       const left = document.createElement("span");
-      left.textContent = lg.date.slice(5) + " · " + lg.memo + (lg.status === "pending" ? " (⏳대기)" : "");
+      left.textContent = (dStr ? dStr + " · " : "") + mStr + (lg.status === "pending" ? " (⏳대기)" : "");
       row.appendChild(left);
       const right = document.createElement("div");
       right.style.display = "flex";
       right.style.alignItems = "center";
       right.style.gap = "4px";
       const valSpan = document.createElement("strong");
-      valSpan.style.color = lg.won >= 0 ? "#059669" : "#DC2626";
-      valSpan.textContent = (lg.won >= 0 ? "+" : "") + Number(lg.won).toLocaleString() + "원";
+      valSpan.style.color = wVal >= 0 ? "#059669" : "#DC2626";
+      valSpan.textContent = (wVal >= 0 ? "+" : "") + wVal.toLocaleString() + "원";
       right.appendChild(valSpan);
       if (lg.status === "pending" && !isKidLockedMode()) {
         const apBtn = document.createElement("button");
@@ -4000,6 +4009,7 @@ function renderShopTab(root) {
     lBtn.textContent = "🎰 두근두근 돌아가는 중...";
     prof.stars -= 20;
     saveProfile(kidId, prof);
+    addStarLog(kidId, "🎰 럭키뽑기 도전", -20);
 
     const pick = pickLuckyWeighted(luckyPool);
     const totalSteps = 22;
@@ -4038,7 +4048,15 @@ function renderShopTab(root) {
           al.balance = (al.balance || 0) + amt;
           if (!Array.isArray(al.logs)) al.logs = [];
           createdAllowanceLogId = "al_" + Date.now();
-          al.logs.unshift({ id: createdAllowanceLogId, time: tStrLk, label: "🎰 럭키뽑기 당첨", amount: amt });
+          al.logs.unshift({
+            id: createdAllowanceLogId,
+            date: todayStr(),
+            type: "lucky",
+            won: amt,
+            memo: "🎰 럭키뽑기 당첨 (" + amt.toLocaleString() + "원)",
+            status: "approved",
+            time: tStrLk
+          });
           al.logs = al.logs.slice(0, 50);
           saveAllowanceData(kidId, al);
           showToast("🎉 당첨! 용돈통장에 +" + amt + "원 즉시 입금!");
@@ -5463,6 +5481,7 @@ function renderEventsTab(root) {
         id: "m_" + Date.now(),
         sender: senderMember.name,
         text: "🎉 [" + ev.name + " 축하 메시지] " + txt,
+        date: todayStr(),
         time: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0")
       });
       writeJson("fq_chat_messages", msgs.slice(-80));
@@ -5745,23 +5764,78 @@ function renderFamilyTab(root) {
       });
     }
 
-    // Star Logs & Cancel (Parent Audit)
-    const slTitle = document.createElement("h3");
-    slTitle.className = "section-title";
-    slTitle.style.fontSize = "16px";
-    slTitle.style.margin = "14px 0 8px";
-    slTitle.textContent = "⭐ 별점 적립 내역 · 점수 취소";
-    pCard.appendChild(slTitle);
+    // Pending Allowance Exchange Requests (Parent Approval)
+    const pendingEx = [];
+    ["woori", "eunwoo"].forEach(kId => {
+      const kObj = MEMBERS.find(x => x.id === kId);
+      const bk = getAllowanceData(kId);
+      (bk.logs || []).forEach(lg => {
+        if (lg.status === "pending") pendingEx.push({ kidId: kId, kidName: kObj ? kObj.name : kId, log: lg });
+      });
+    });
+    const exBox = document.createElement("div");
+    exBox.style.cssText = "margin-top:14px;padding:10px 12px;border-radius:14px;background:#ECFDF5;border:1px solid #A7F3D0;";
+    const exTitle = document.createElement("h3");
+    exTitle.className = "section-title";
+    exTitle.style.cssText = "font-size:15.5px;margin-bottom:6px;color:#065F46;";
+    exTitle.textContent = "💸 용돈 환전 승인 대기 (" + pendingEx.length + ")";
+    exBox.appendChild(exTitle);
+    if (!pendingEx.length) {
+      const em = document.createElement("div");
+      em.className = "muted";
+      em.style.fontSize = "12px";
+      em.textContent = "대기 중인 용돈 환전 요청이 없어요.";
+      exBox.appendChild(em);
+    } else {
+      pendingEx.forEach(({ kidId, kidName, log }) => {
+        const r = document.createElement("div");
+        r.className = "bday-row";
+        r.style.cssText = "gap:8px;align-items:center;";
+        const txt = document.createElement("span");
+        txt.style.cssText = "flex:1;font-size:12.5px;";
+        txt.textContent = `[${kidName}] ${log.date ? String(log.date).slice(5) : ""} · ${log.memo || "용돈 환전"} (+${Number(log.won || 0).toLocaleString()}원)`;
+        const apBtn = document.createElement("button");
+        apBtn.type = "button";
+        apBtn.className = "btn btn-green";
+        apBtn.style.cssText = "padding:4px 10px;font-size:11.5px;";
+        apBtn.textContent = "승인";
+        apBtn.addEventListener("click", () => {
+          const cur = getAllowanceData(kidId);
+          const target = (cur.logs || []).find(x => x.id === log.id);
+          if (target && target.status === "pending") {
+            target.status = "approved";
+            cur.balance = Number(cur.balance || 0) + Number(target.won || 0);
+            saveAllowanceData(kidId, cur);
+            showToast(kidName + " 용돈 환전 승인 완료!");
+            render();
+          }
+        });
+        r.append(txt, apBtn);
+        exBox.appendChild(r);
+      });
+    }
+    pCard.appendChild(exBox);
 
+    // Star Logs & Cancel (Parent Audit - Collapsible)
+    const slTotalCnt = getStarLogs("woori").length + getStarLogs("eunwoo").length;
+    const slDetails = document.createElement("details");
+    slDetails.style.cssText = "margin-top:14px;padding:10px 12px;border-radius:14px;background:#F9FAFB;border:1px solid #E5E7EB;";
+    const slSummary = document.createElement("summary");
+    slSummary.style.cssText = "font-family:Jua,Pretendard,sans-serif;font-size:15.5px;color:#1F2937;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;";
+    slSummary.innerHTML = `<span>⭐ 별점 적립 내역 · 점수 취소 (${slTotalCnt}건)</span><span style="font-size:12px;color:#6B7280;font-family:Pretendard,sans-serif;">▼ 눌러서 펼치기</span>`;
+    slDetails.appendChild(slSummary);
+
+    const slInner = document.createElement("div");
+    slInner.style.marginTop = "8px";
     ["woori", "eunwoo"].forEach(kId => {
       const kObj = MEMBERS.find(x => x.id === kId);
       const kLogs = getStarLogs(kId);
       const subH = document.createElement("div");
       subH.style.fontWeight = "800";
       subH.style.fontSize = "13px";
-      subH.style.margin = "6px 0 4px";
+      subH.style.margin = "8px 0 4px";
       subH.textContent = (kId === "woori" ? "🌟 " : "🦕 ") + kObj.name + " (현재 " + (getProfile(kId).stars || 0) + "⭐)";
-      pCard.appendChild(subH);
+      slInner.appendChild(subH);
 
       if (!kLogs.length) {
         const em = document.createElement("div");
@@ -5769,14 +5843,15 @@ function renderFamilyTab(root) {
         em.style.fontSize = "12px";
         em.style.marginBottom = "6px";
         em.textContent = "아직 적립된 별점 내역이 없어요.";
-        pCard.appendChild(em);
+        slInner.appendChild(em);
       } else {
-        kLogs.slice(0, 8).forEach(lg => {
+        kLogs.slice(0, 20).forEach(lg => {
           const r = document.createElement("div");
           r.className = "bday-row";
           r.style.fontSize = "12px";
           const txt = document.createElement("span");
-          txt.textContent = lg.time + " · " + lg.reason + " (+" + lg.amount + "⭐)";
+          const amtSign = lg.amount >= 0 ? "+" : "";
+          txt.textContent = lg.time + " · " + lg.reason + " (" + amtSign + lg.amount + "⭐)";
           if (lg.canceled) {
             txt.style.textDecoration = "line-through";
             txt.style.color = "#9CA3AF";
@@ -5799,10 +5874,12 @@ function renderFamilyTab(root) {
             cBtn.addEventListener("click", () => cancelStarLog(kId, lg.id));
             r.appendChild(cBtn);
           }
-          pCard.appendChild(r);
+          slInner.appendChild(r);
         });
       }
     });
+    slDetails.appendChild(slInner);
+    pCard.appendChild(slDetails);
 
     // Phone unlock requests + Family Link quick launch
     const ulReqs = getUnlockRequests().filter(u => u.status === "pending");
@@ -6306,7 +6383,9 @@ function renderChatTab(root) {
 
     const tm = document.createElement("div");
     tm.className = "chat-time";
-    tm.textContent = m.time || "";
+    const tNow = todayStr();
+    const dPart = m.date ? (m.date === tNow ? "오늘 " : String(m.date).slice(5).replace("-", "/") + " ") : "";
+    tm.textContent = dPart + (m.time || "");
 
     item.append(sender, bbl, tm);
     box.appendChild(item);
@@ -6347,6 +6426,7 @@ function renderChatTab(root) {
       sender: myChatSender,
       role: myChatRole,
       text: txt,
+      date: todayStr(),
       time: tStr
     });
     writeJson("fq_chat_messages", list.slice(-60));
@@ -6861,10 +6941,11 @@ function getYangilSchoolStatus(dateStr) {
 
 function filterSchoolSchedule(item, dateStr) {
   const st = getYangilSchoolStatus(dateStr);
-  const t = item.title || "";
+  const t = (item.title || "") + " " + (item.place || "");
   const isSchool = t.includes("양일초 등교");
   const isCare = t.includes("학교 돌봄");
-  if (st.isHoliday && (isSchool || isCare)) return null;
+  const isAcademy = /학원|태권도|피아노|수영|미술|방과후/.test(t);
+  if (st.isHoliday && (isSchool || isCare || isAcademy)) return null;
   if (st.isVacation && isSchool) return null;
   if (st.isShortDay && isSchool) {
     return Object.assign({}, item, { end: st.endOverride, title: "🎓 양일초 종업식 (4교시·급식 후 하교)" });
@@ -7174,7 +7255,9 @@ function renderScheduleTab(root) {
         chkBtn.className = "q-mini-btn" + (done ? " has-photo" : "");
         chkBtn.style.fontSize = "10.5px";
         chkBtn.style.padding = "2px 6px";
-        chkBtn.textContent = done ? "완료됨" : "완료(+5⭐)";
+        const scTxt = ((item.title || "") + " " + (item.place || "")).toLowerCase();
+        const isNoStarBtn = /학교|등교|하교|양일초|방과후|돌봄|학원|피아노|태권도|수영|미술|폰 사용/.test(scTxt) || String(item.id || "").startsWith("fl_");
+        chkBtn.textContent = done ? "완료됨" : (isNoStarBtn ? "완료 체크" : "완료(+5⭐)");
         chkBtn.addEventListener("click", (ev) => toggleSchedDone(targetDate, item, ev));
         btnWrap.appendChild(chkBtn);
 
