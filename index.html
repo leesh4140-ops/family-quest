@@ -3669,8 +3669,9 @@ function renderHiClassTab(root) {
   root.appendChild(head);
 
   const childFilter = (deviceRole === "woori" || deviceRole === "eunwoo") ? deviceRole : activeMember;
+  const getNoticeKid = n => (n.kid === "woori" || n.kid === "eunwoo" || n.kid === "all") ? n.kid : (n.who || "all");
   const notices = getHiClass().filter(n => {
-    const nw = n.who || n.kid || "all";
+    const nw = getNoticeKid(n);
     if (childFilter === "woori" || childFilter === "eunwoo") {
       return nw === childFilter || nw === "all";
     }
@@ -3682,7 +3683,7 @@ function renderHiClassTab(root) {
 
     const top = document.createElement("div");
     top.className = "notice-top";
-    const nw = n.who || n.kid || "all";
+    const nw = getNoticeKid(n);
     const who = document.createElement("span");
     who.className = "notice-who " + nw;
     who.textContent = nw === "woori" ? "우리 반" : (nw === "eunwoo" ? "은우 반" : "학교 전체");
@@ -5181,6 +5182,8 @@ function renderReportTab(root, fixedMode) {
   // 3. 🏫 이번 주 학교 학습 진도
   const progAll = readJson("fq_school_progress", {});
   const myProg = progAll[cid] || { week: "학교 진도", items: [] };
+  const progWeek = myProg.week || myProg.weekLabel || "";
+  const progItems = Array.isArray(myProg.items) ? myProg.items : (Array.isArray(myProg.subjects) ? myProg.subjects : []);
   const progCard = document.createElement("div");
   progCard.className = "parent-card";
   progCard.style.marginBottom = "10px";
@@ -5188,14 +5191,14 @@ function renderReportTab(root, fixedMode) {
   ph.style.fontWeight = "800";
   ph.style.fontSize = "13.5px";
   ph.style.marginBottom = "6px";
-  ph.textContent = "🏫 학교 학습 진도 (" + (myProg.week || "") + ")";
+  ph.textContent = "🏫 학교 학습 진도 (" + progWeek + ")";
   progCard.appendChild(ph);
-  (myProg.items || []).forEach(it => {
+  progItems.forEach(it => {
     const r = document.createElement("div");
     r.style.padding = "5px 0";
     r.style.borderBottom = "1px dashed #EADBC5";
     r.style.fontSize = "12.5px";
-    r.innerHTML = "<strong style='color:#111827;'>" + it.subj + "</strong> · <span style='color:#374151;'>" + it.detail + "</span>";
+    r.innerHTML = "<strong style='color:#111827;'>" + (it.subj || it.subject || "") + "</strong> · <span style='color:#374151;'>" + (it.detail || it.content || "") + "</span>";
     progCard.appendChild(r);
   });
 
@@ -5214,6 +5217,9 @@ function renderReportTab(root, fixedMode) {
     if (!pDet.value.trim()) return;
     const all = readJson("fq_school_progress", {});
     if (!all[cid]) all[cid] = { week: "직접 입력", items: [] };
+    if (!Array.isArray(all[cid].items)) {
+      all[cid].items = Array.isArray(all[cid].subjects) ? all[cid].subjects.map(x => ({ subj: x.subj || x.subject || "", detail: x.detail || x.content || "" })) : [];
+    }
     all[cid].items.push({ subj: pSubj.value.trim() || "📘 학습", detail: pDet.value.trim() });
     writeJson("fq_school_progress", all);
     render();
