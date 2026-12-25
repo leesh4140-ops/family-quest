@@ -3059,6 +3059,7 @@ function renderQuestsTab(root) {
       if (cloudGet(k) === "1") return;
       const p = getProfile(kidId);
       p.stars += bonusAmt;
+      p.xp = (p.xp || 0) + bonusAmt;
       saveProfile(kidId, p);
       addStarLog(kidId, "🔥 " + daysReq + "일 연속 달성 보너스", bonusAmt);
       cloudSet(k, "1");
@@ -3473,6 +3474,7 @@ function renderQuestsTab(root) {
           writeJson("fq_praise_reqs", curReqs.slice(0, 30));
           const p = getProfile(kidId);
           p.stars += Number(item.stars || 10);
+          p.xp = (p.xp || 0) + Number(item.stars || 10);
           saveProfile(kidId, p);
           addStarLog(kidId, "🌟 칭찬메뉴: " + item.title, Number(item.stars || 10));
           playSfx("win");
@@ -3527,6 +3529,7 @@ function renderQuestsTab(root) {
               writeJson("fq_praise_reqs", listR);
               const p = getProfile(kidId);
               p.stars += Number(t.stars || 10);
+              p.xp = (p.xp || 0) + Number(t.stars || 10);
               saveProfile(kidId, p);
               addStarLog(kidId, "🌟 칭찬메뉴: " + t.title, Number(t.stars || 10));
               playSfx("win");
